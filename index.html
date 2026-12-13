@@ -112,7 +112,6 @@ a{color:#79b8ff}
 const IPM = (() => {
   const RAD = Math.PI / 180;
   const CFG = {
-    nodes: 20,               // iD's circularize keeps every arc ≤ 20°: a full circle gets 18–20 nodes
     cellDeg: 0.08,           // a batch never spans more than ~7.5 km × 8.9 km (plus circle radii)
     maxPerBatch: 100,
     margin: 0.012,           // OSM fetch margin around a batch (deg) ≥ largest radius
@@ -125,7 +124,10 @@ const IPM = (() => {
     return { to: ([lon, lat]) => [(lon - lon0) * kx, (lat - lat0) * ky], from: ([x, y]) => [lon0 + x / kx, lat0 + y / ky] };
   };
   // circle vertices like iD's circularize (vertices on the circle, equal spacing), closed ring
-  function circle(lon, lat, r, n = CFG.nodes) {
+  // same vertex count as iD's circularize (iD ≥ 2.40, modules/actions/circularize.ts):
+  // segments of ~4 m, clamped to 12–32 vertices → every pivot-sized circle gets 32
+  const idVertices = r => Math.min(32, Math.max(12, Math.round(r * Math.PI / 4) * 2));
+  function circle(lon, lat, r, n = idVertices(r)) {
     const f = frame(lon, lat), ring = [];
     for (let i = 0; i < n; i++) {
       const a = 2 * Math.PI * i / n;
@@ -283,7 +285,7 @@ if (typeof module !== 'undefined') module.exports = IPM;
 
 <script>
 {
-const VERSION = '0.2.3';
+const VERSION = '0.3.0';
 const DEV = new URLSearchParams(location.search).has('dev');
 // Register an OAuth 2 app at openstreetmap.org/oauth2/applications (and on the dev server for ?dev):
 // redirect URI = this page's URL, scopes read_prefs + write_api, "confidential" unticked (PKCE).

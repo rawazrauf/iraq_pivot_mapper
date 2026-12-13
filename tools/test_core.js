@@ -5,7 +5,7 @@ const B = IPM.batches(cands);
 const n = B.map(b => b.list.length), km = B.map(b => [(b.bbox[2]-b.bbox[0])*111*Math.cos(32.6*Math.PI/180), (b.bbox[3]-b.bbox[1])*111]);
 console.log('batches', B.length, 'max per batch', Math.max(...n), 'median', n.sort((a,b)=>a-b)[n.length>>1], 'max extent km', Math.max(...km.map(k=>k[0])).toFixed(1), Math.max(...km.map(k=>k[1])).toFixed(1));
 assert(B.reduce((s,b)=>s+b.list.length,0) === cands.length); assert(Math.max(...n) <= 100);
-assert.strictEqual(IPM.circle(44, 32.6, 300).length, 20);
+assert.strictEqual(IPM.circle(44, 32.6, 300).length, 32);
 // synthetic OSM
 const c = { lon: 44.0, lat: 32.6, r: 300 };
 let nid = 1; const xmlCircle = (r, tags, dx = 0, nn = 24) => { const f = IPM.frame(c.lon, c.lat); let s = '', ids = [];
