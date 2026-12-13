@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Iraq Pivot Mapper</title>
+<link href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.css" rel="stylesheet">
+<style>
+:root{--bg:#141517;--panel:#1d1f22;--line:#33363b;--ink:#eceef0;--mute:#9aa0a6;--acc:#ff4f00;--ok:#3fb950;--warn:#e3b505;--bad:#f85149;--new:#ff00ff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#app{display:grid;grid-template-columns:340px 1fr;height:100%}
+#side{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:auto}
+#map{height:100%}
+header{padding:12px 14px;border-bottom:1px solid var(--line)}
+h1{font-size:17px;margin:0 0 2px}
+.sub{color:var(--mute);font-size:12px}
+section{padding:12px 14px;border-bottom:1px solid var(--line)}
+label{display:block;font-size:12px;color:var(--mute);margin-bottom:4px}
+select,button{font:inherit;color:var(--ink);background:#26292d;border:1px solid var(--line);border-radius:6px;padding:7px 10px;min-height:36px}
+select{width:100%}
+button{cursor:pointer}button:hover{border-color:#555}button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.btn-ok{background:#1f3d27;border-color:#2e6b3a}.btn-bad{background:#4a1f1f;border-color:#7a2f2f}.btn-acc{background:var(--acc);border-color:var(--acc);color:#111;font-weight:600}
+.status{padding:8px 10px;border-radius:6px;background:#26292d;margin:8px 0;font-size:13px}
+.status.new{border-left:4px solid var(--new)}.status.tag{border-left:4px solid var(--ok)}.status.dup{border-left:4px solid var(--mute)}.status.flag{border-left:4px solid var(--warn)}
+.bar{height:6px;background:#26292d;border-radius:3px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--acc);width:0}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12px;color:var(--mute)}.kv b{color:var(--ink);font-weight:500}
+kbd{font:11px ui-monospace,monospace;background:#26292d;border:1px solid var(--line);border-radius:4px;padding:1px 4px}
+.keys{font-size:12px;color:var(--mute);line-height:1.9}
+#log{font-size:12px;color:var(--mute);max-height:140px;overflow:auto;white-space:pre-wrap}
+.toggle{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--ink);margin:0}
+a{color:#79b8ff}
+@media(max-width:760px){#app{grid-template-columns:1fr;grid-template-rows:55% 45%}#side{order:2;border-right:0;border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<div id="app">
+<aside id="side">
+  <header>
+    <h1>Iraq Pivot Mapper</h1>
+    <div class="sub">Full-circle centre-pivot farmland → OpenStreetMap · <span id="srv"></span></div>
+  </header>
+  <section>
+    <div class="row" style="justify-content:space-between">
+      <span id="who" class="sub">Not logged in</span>
+      <button id="login">Log in to OSM</button>
+    </div>
+  </section>
+  <section>
+    <label for="gov">Governorate</label>
+    <select id="gov"><option value="">Loading…</option></select>
+    <div class="kv" style="margin-top:8px">
+      <span>Candidates</span><b id="k-n">–</b>
+      <span>Batch</span><b id="k-batch">–</b>
+      <span>Done in governorate</span><b id="k-done">–</b>
+    </div>
+    <div class="bar"><i id="prog"></i></div>
+  </section>
+  <section>
+    <div class="row" style="justify-content:space-between"><b id="cid">–</b><span class="sub" id="cmeta"></span></div>
+    <div id="cstatus" class="status">Pick a governorate.</div>
+    <div class="grid">
+      <button id="b-acc" class="btn-ok" title="A or Enter">Accept</button>
+      <button id="b-rej" class="btn-bad" title="X">Reject</button>
+      <button id="b-skip" title="S">Skip</button>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <button id="b-force" title="C" hidden>Create anyway</button>
+      <button id="b-undo" title="Z">Undo</button>
+      <button id="b-prev" title="[">◀</button><button id="b-next" title="]">▶</button>
+    </div>
+  </section>
+  <section>
+    <div class="row" style="justify-content:space-between">
+      <span>Batch changeset: <b id="k-pend">0</b> to upload</span>
+      <button id="b-up" class="btn-acc" disabled title="U">Upload batch</button>
+    </div>
+    <div class="sub" id="k-box" style="margin-top:4px"></div>
+  </section>
+  <section>
+    <div class="row">
+      <label class="toggle"><input type="checkbox" id="t-crop"> Crop map 2025–26</label>
+      <label class="toggle"><input type="checkbox" id="t-osm" checked> Existing OSM areas</label>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <label class="toggle"><input type="radio" name="img" value="2025" checked> EOX 2025</label>
+      <label class="toggle"><input type="radio" name="img" value="2024"> EOX 2024</label>
+    </div>
+  </section>
+  <section class="keys">
+    <kbd>A</kbd>/<kbd>Enter</kbd> accept · <kbd>X</kbd> reject · <kbd>S</kbd> skip · <kbd>C</kbd> create anyway (flagged)<br>
+    <kbd>←↑→↓</kbd> move 5 m (<kbd>Shift</kbd> 25 m) · <kbd>+</kbd>/<kbd>−</kbd> radius 2 % · <kbd>Z</kbd> undo · <kbd>U</kbd> upload
+  </section>
+  <section><div id="log"></div></section>
+  <section class="sub">
+    Imagery: EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data <span id="eoxy">2025</span>).
+    Candidates: Iraq Farms Health crop map 2025–26 (ESA WorldCereal system, contains modified Copernicus Sentinel data 2025–2026), CC BY 4.0.
+    <div class="row" style="margin-top:8px"><button id="b-exp">Export progress</button><label class="toggle"><input type="file" id="f-imp" accept=".json" style="max-width:190px"></label></div>
+  </section>
+</aside>
+<div id="map"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.js"></script>
+<!-- CORE:BEGIN (pure logic, no DOM; unit-tested with node) -->
+<script>
+const IPM = (() => {
+  const RAD = Math.PI / 180;
+  const CFG = {
+    nodes: 20,               // iD's circularize keeps every arc ≤ 20°: a full circle gets 18–20 nodes
+    cellDeg: 0.08,           // a batch never spans more than ~7.5 km × 8.9 km (plus circle radii)
+    maxPerBatch: 100,
+    margin: 0.012,           // OSM fetch margin around a batch (deg) ≥ largest radius
+    dupDist: 0.25, ratioMin: 0.8, ratioMax: 1.25,
+    roundness: 0.85, inside: 0.9, overlap: 0.1
+  };
+  // local metric frame around a point
+  const frame = (lon0, lat0) => {
+    const kx = 111320 * Math.cos(lat0 * RAD), ky = 110540;
+    return { to: ([lon, lat]) => [(lon - lon0) * kx, (lat - lat0) * ky], from: ([x, y]) => [lon0 + x / kx, lat0 + y / ky] };
+  };
+  // circle vertices like iD's circularize (vertices on the circle, equal spacing), closed ring
+  function circle(lon, lat, r, n = CFG.nodes) {
+    const f = frame(lon, lat), ring = [];
+    for (let i = 0; i < n; i++) {
+      const a = 2 * Math.PI * i / n;
+      const [x, y] = f.from([r * Math.sin(a), r * Math.cos(a)]);
+      ring.push([+x.toFixed(7), +y.toFixed(7)]);
+    }
+    return ring;
+  }
+  // spatial batches: quadtree on a fixed grid, split until ≤ maxPerBatch; serpentine order
+  function batches(cands, cellDeg = CFG.cellDeg, maxN = CFG.maxPerBatch) {
+    const cells = new Map();
+    for (const c of cands) {
+      const k = Math.floor(c.lat / cellDeg) + ':' + Math.floor(c.lon / cellDeg);
+      (cells.get(k) || cells.set(k, []).get(k)).push(c);
+    }
+    const keys = [...cells.keys()].map(k => k.split(':').map(Number));
+    keys.sort((a, b) => b[0] - a[0] || ((a[0] % 2 ? -1 : 1) * (a[1] - b[1])));
+    const out = [];
+    const split = (list, x0, y0, s) => {
+      if (list.length <= maxN) { if (list.length) out.push(order(list)); return; }
+      const h = s / 2, q = [[], [], [], []];
+      for (const c of list) q[(c.lat >= y0 + h ? 0 : 2) + (c.lon >= x0 + h ? 1 : 0)].push(c);
+      split(q[0], x0, y0 + h, h); split(q[1], x0 + h, y0 + h, h); split(q[3], x0 + h, y0, h); split(q[2], x0, y0, h);
+    };
+    for (const [ky, kx] of keys) split(cells.get(ky + ':' + kx), kx * cellDeg, ky * cellDeg, cellDeg);
+    return out.map((list, i) => ({ i, list, bbox: bboxOf(list) }));
+  }
+  function order(list) {             // rows of ~1 km north→south, alternating direction
+    const row = c => Math.floor(-c.lat / 0.009);
+    return list.slice().sort((a, b) => row(a) - row(b) || (row(a) % 2 ? b.lon - a.lon : a.lon - b.lon));
+  }
+  function bboxOf(list) {
+    let b = [180, 90, -180, -90];
+    for (const c of list) { const d = c.r / 111000 * 1.3; b = [Math.min(b[0], c.lon - d), Math.min(b[1], c.lat - d), Math.max(b[2], c.lon + d), Math.max(b[3], c.lat + d)]; }
+    return b;
+  }
+  // ---- OSM XML → areas ----
+  const AREA_KEYS = ['landuse', 'natural', 'irrigation', 'leisure'];
+  function parseOSM(xml, DOMParserImpl) {
+    const doc = new DOMParserImpl().parseFromString(xml, 'text/xml');
+    const nodes = new Map(), ways = new Map(), rels = new Map(), pivNodes = [];
+    const tagsOf = el => { const t = {}; for (const k of el.getElementsByTagName('tag')) t[k.getAttribute('k')] = k.getAttribute('v'); return t; };
+    for (const n of doc.getElementsByTagName('node')) {
+      const id = n.getAttribute('id'), p = [+n.getAttribute('lon'), +n.getAttribute('lat')];
+      nodes.set(id, p);
+      const t = tagsOf(n); if (t.irrigation === 'pivot') pivNodes.push({ id, p, tags: t });
+    }
+    for (const w of doc.getElementsByTagName('way')) {
+      ways.set(w.getAttribute('id'), { id: w.getAttribute('id'), version: w.getAttribute('version'),
+        nds: [...w.getElementsByTagName('nd')].map(n => n.getAttribute('ref')), tags: tagsOf(w) });
+    }
+    for (const r of doc.getElementsByTagName('relation')) {
+      rels.set(r.getAttribute('id'), { id: r.getAttribute('id'), version: r.getAttribute('version'), tags: tagsOf(r),
+        members: [...r.getElementsByTagName('member')].map(m => ({ type: m.getAttribute('type'), ref: m.getAttribute('ref'), role: m.getAttribute('role') })) });
+    }
+    const coords = nds => nds.map(id => nodes.get(id));
+    const isArea = t => AREA_KEYS.some(k => t[k]);
+    const areas = [];
+    for (const w of ways.values()) {
+      if (w.nds.length < 4 || w.nds[0] !== w.nds[w.nds.length - 1] || !isArea(w.tags)) continue;
+      const c = coords(w.nds); if (c.some(p => !p)) continue;
+      areas.push({ type: 'way', id: w.id, tags: w.tags, outer: [c], inner: [], el: w });
+    }
+    for (const r of rels.values()) {
+      if (r.tags.type !== 'multipolygon' || !isArea(r.tags)) continue;
+      const ring = role => assemble(r.members.filter(m => m.type === 'way' && (role === 'outer' ? m.role !== 'inner' : m.role === 'inner')).map(m => ways.get(m.ref)), nodes);
+      const o = ring('outer'), inn = ring('inner');
+      areas.push({ type: 'relation', id: r.id, tags: r.tags, outer: o.rings, inner: inn.rings, incomplete: o.incomplete, el: r });
+    }
+    return { areas, pivNodes, ways, rels, nodes };
+  }
+  function assemble(ws, nodes) {     // chain member ways into closed rings
+    let incomplete = false; const segs = [];
+    for (const w of ws) { if (!w) { incomplete = true; continue; } const c = w.nds.map(id => nodes.get(id)); if (c.some(p => !p)) { incomplete = true; continue; } segs.push({ ids: w.nds.slice(), c }); }
+    const rings = [];
+    while (segs.length) {
+      let cur = segs.shift(), guard = 0;
+      while (cur.ids[0] !== cur.ids[cur.ids.length - 1] && guard++ < 10000) {
+        const end = cur.ids[cur.ids.length - 1];
+        const j = segs.findIndex(s => s.ids[0] === end || s.ids[s.ids.length - 1] === end);
+        if (j < 0) break;
+        let s = segs.splice(j, 1)[0];
+        if (s.ids[0] !== end) s = { ids: s.ids.slice().reverse(), c: s.c.slice().reverse() };
+        cur = { ids: cur.ids.concat(s.ids.slice(1)), c: cur.c.concat(s.c.slice(1)) };
+      }
+      if (cur.ids[0] === cur.ids[cur.ids.length - 1]) rings.push(cur.c); else incomplete = true;
+    }
+    return { rings, incomplete };
+  }
+  // ---- geometry in local metres ----
+  const pip = (x, y, ring) => { let ins = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, yi] = ring[i], [xj, yj] = ring[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) ins = !ins; } return ins; };
+  function ringStats(ring) {
+    let A = 0, P = 0, cx = 0, cy = 0;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [x1, y1] = ring[j], [x2, y2] = ring[i], cr = x1 * y2 - x2 * y1;
+      A += cr; cx += (x1 + x2) * cr; cy += (y1 + y2) * cr; P += Math.hypot(x2 - x1, y2 - y1);
+    }
+    A /= 2; return { A: Math.abs(A), P, cx: cx / (6 * A), cy: cy / (6 * A) };
+  }
+  // ---- duplicate / conflict check (the table agreed with Rawaz, 13 Dec 2026) ----
+  function check(cand, osm) {
+    const f = frame(cand.lon, cand.lat), r = cand.r;
+    for (const n of osm.pivNodes) { const [x, y] = f.to(n.p); if (Math.hypot(x, y) <= 1.2 * r) return { kind: 'dup', why: `pivot node ${n.id} at the centre`, ref: ['node', n.id] }; }
+    const S = []; for (let i = -7; i <= 7; i++) for (let j = -7; j <= 7; j++) { const x = i / 7 * r, y = j / 7 * r; if (x * x + y * y <= r * r) S.push([x, y]); }
+    const rows = [];
+    for (const a of osm.areas) {
+      const outer = a.outer.map(rg => rg.map(f.to)), inner = a.inner.map(rg => rg.map(f.to));
+      if (!outer.length) { if (a.incomplete && (a.tags.irrigation || a.tags.landuse === 'farmland')) rows.push({ a, cover: NaN }); continue; }
+      let hit = 0; for (const [x, y] of S) if (outer.some(rg => pip(x, y, rg)) && !inner.some(rg => pip(x, y, rg))) hit++;
+      const cover = hit / S.length;
+      let A = 0, P = 0, cx = 0, cy = 0; for (const rg of outer) { const s = ringStats(rg); A += s.A; P += s.P; cx += s.cx * s.A; cy += s.cy * s.A; }
+      cx /= A; cy /= A;
+      rows.push({ a, cover, dist: Math.hypot(cx, cy) / r, ratio: Math.sqrt(A / Math.PI) / r, round: 4 * Math.PI * A / (P * P), single: outer.length === 1 && !inner.length });
+    }
+    const same = x => x.dist <= CFG.dupDist && x.ratio >= CFG.ratioMin && x.ratio <= CFG.ratioMax;
+    const name = a => `${a.type} ${a.id} (${Object.entries(a.tags).filter(([k]) => AREA_KEYS.includes(k)).map(([k, v]) => k + '=' + v).join(', ')})`;
+    let x = rows.find(x => x.a.tags.irrigation === 'pivot' && (x.cover >= 0.5 || same(x)));
+    if (x) return { kind: 'dup', why: `already mapped: ${name(x.a)}`, ref: [x.a.type, x.a.id] };
+    x = rows.find(x => same(x) && x.round >= CFG.roundness && x.single);
+    if (x) return { kind: 'tag', why: `same circle exists without the pivot tag: ${name(x.a)}`, ref: [x.a.type, x.a.id], area: x.a };
+    x = rows.find(x => Number.isNaN(x.cover));
+    if (x) return { kind: 'flag', why: `large multipolygon nearby could not be read whole: ${name(x.a)}`, ref: [x.a.type, x.a.id] };
+    x = rows.filter(x => x.cover >= CFG.inside).sort((p, q) => q.cover - p.cover)[0];
+    if (x) return { kind: 'flag', why: `inside an existing area: ${name(x.a)}`, ref: [x.a.type, x.a.id] };
+    x = rows.filter(x => x.cover >= CFG.overlap).sort((p, q) => q.cover - p.cover)[0];
+    if (x) return { kind: 'flag', why: `overlaps ${Math.round(x.cover * 100)} % with ${name(x.a)}`, ref: [x.a.type, x.a.id] };
+    return { kind: 'new', why: 'nothing in OSM here' };
+  }
+  // ---- osmChange ----
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
+  const tagXml = t => Object.entries(t).map(([k, v]) => `<tag k="${esc(k)}" v="${esc(v)}"/>`).join('');
+  const NEW_TAGS = { landuse: 'farmland', irrigation: 'pivot' };
+  function osmChange(cs, creates, tagEdits) {
+    let id = -1, c = '';
+    for (const k of creates) {
+      const ring = circle(k.lon, k.lat, k.r), ids = [];
+      for (const [lon, lat] of ring) { ids.push(id); c += `<node id="${id--}" changeset="${cs}" lat="${lat}" lon="${lon}"/>`; }
+      c += `<way id="${id--}" changeset="${cs}">${ids.map(i => `<nd ref="${i}"/>`).join('')}<nd ref="${ids[0]}"/>${tagXml(NEW_TAGS)}</way>`;
+    }
+    let m = '';
+    for (const { area } of tagEdits) {
+      const el = area.el, t = { ...el.tags, irrigation: 'pivot' };
+      if (!t.landuse) t.landuse = 'farmland';
+      if (area.type === 'way') m += `<way id="${el.id}" version="${el.version}" changeset="${cs}">${el.nds.map(n => `<nd ref="${n}"/>`).join('')}${tagXml(t)}</way>`;
+      else m += `<relation id="${el.id}" version="${el.version}" changeset="${cs}">${el.members.map(x => `<member type="${x.type}" ref="${x.ref}" role="${esc(x.role)}"/>`).join('')}${tagXml(t)}</relation>`;
+    }
+    return `<osmChange version="0.6" generator="Iraq Pivot Mapper">${c ? `<create>${c}</create>` : ''}${m ? `<modify>${m}</modify>` : ''}</osmChange>`;
+  }
+  const changesetXml = tags => `<osm><changeset>${tagXml(tags)}</changeset></osm>`;
+  return { CFG, circle, batches, parseOSM, check, osmChange, changesetXml, frame };
+})();
+if (typeof module !== 'undefined') module.exports = IPM;
+</script>
+<!-- CORE:END -->
+
+<script>
+{
+const VERSION = '0.1.0';
+const DEV = new URLSearchParams(location.search).has('dev');
+// Register an OAuth 2 app at openstreetmap.org/oauth2/applications (and on the dev server for ?dev):
+// redirect URI = this page's URL, scopes read_prefs + write_api, "confidential" unticked (PKCE).
+const SERVERS = {
+  live: { web: 'https://www.openstreetmap.org', api: 'https://api.openstreetmap.org', client: 'PASTE_LIVE_CLIENT_ID' },
+  dev: { web: 'https://master.apis.dev.openstreetmap.org', api: 'https://master.apis.dev.openstreetmap.org', client: 'PASTE_DEV_CLIENT_ID' }
+};
+const S = DEV ? SERVERS.dev : SERVERS.live;
+const REDIRECT = location.origin + location.pathname;
+const CROP_BASE = 'https://data.iraqfarmshealth.com/crops/2026/';
+const $ = s => document.querySelector(s);
+const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+const log = m => { const el = $('#log'); el.textContent = new Date().toLocaleTimeString() + '  ' + m + '\n' + el.textContent; };
+$('#srv').textContent = DEV ? 'DEV server' : 'live OSM';
+
+// ---------- state ----------
+let token = ls.get('ipm:token:' + (DEV ? 'dev' : 'live'), null);
+let gov = null, cands = [], B = [], bi = 0, ci = 0, osm = null, osmBox = null, checks = new Map(), undoStack = [];
+let D = {};   // decisions for the governorate: id → {s, lon, lat, r, why, ref, cs}
+const KEY = () => `ipm:${DEV ? 'dev' : 'live'}:${gov}`;
+const save = () => ls.set(KEY(), D);
+
+// ---------- map ----------
+const eox = y => `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-${y}_3857/default/g/{z}/{y}/{x}.jpg`;
+const map = new maplibregl.Map({
+  container: 'map', center: [43.6, 32.6], zoom: 7, maxZoom: 17, hash: false, attributionControl: { compact: true },
+  style: { version: 8, sources: { eox: { type: 'raster', tiles: [eox(2025)], tileSize: 256, maxzoom: 14,
+    attribution: 'EOxCloudless 2025 by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2025)' } },
+    layers: [{ id: 'eox', type: 'raster', source: 'eox' }] }
+});
+map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+const empty = { type: 'FeatureCollection', features: [] };
+map.on('load', () => {
+  map.addSource('osm', { type: 'geojson', data: empty });
+  map.addLayer({ id: 'osm-fill', type: 'fill', source: 'osm', paint: { 'fill-color': '#00e5ff', 'fill-opacity': 0.08 } });
+  map.addLayer({ id: 'osm-line', type: 'line', source: 'osm', paint: { 'line-color': '#00e5ff', 'line-width': 1.5 } });
+  map.addSource('all', { type: 'geojson', data: empty });
+  map.addLayer({ id: 'all', type: 'circle', source: 'all', paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 1.5, 13, 4],
+    'circle-color': ['match', ['get', 's'], 'uploaded', '#3fb950', 'accepted', '#3fb950', 'tagged', '#3fb950', 'rejected', '#f85149', 'dup', '#9aa0a6', 'flag', '#e3b505', '#ff00ff'],
+    'circle-stroke-width': 0.5, 'circle-stroke-color': '#000' } });
+  map.addSource('cur', { type: 'geojson', data: empty });
+  map.addLayer({ id: 'cur', type: 'line', source: 'cur', paint: { 'line-color': '#ff00ff', 'line-width': 2.5 } });
+  map.addLayer({ id: 'cur-v', type: 'circle', source: 'cur', filter: ['==', '$type', 'Point'], paint: { 'circle-radius': 2.5, 'circle-color': '#fff' } });
+  init();
+});
+document.querySelectorAll('input[name=img]').forEach(r => r.onchange = () => {
+  const y = document.querySelector('input[name=img]:checked').value;
+  map.getSource('eox').setTiles([eox(y)]); $('#eoxy').textContent = y;
+});
+$('#t-osm').onchange = e => ['osm-fill', 'osm-line'].forEach(l => map.setLayoutProperty(l, 'visibility', e.target.checked ? 'visible' : 'none'));
+
+// optional crop overlay, read straight from the published crop map
+$('#t-crop').onchange = async e => {
+  try {
+    if (!map.getSource('crops')) {
+      await loadScript('https://cdn.jsdelivr.net/npm/geotiff@2.1.3/dist-browser/geotiff.js');
+      await loadScript('https://iraqfarmshealth.com/crops/crop-layer.js');
+      await CropLayer.init(CROP_BASE); CropLayer.registerProtocol(maplibregl);
+      map.addSource('crops', { type: 'raster', tiles: ['wcrop://{z}/{x}/{y}'], tileSize: 256, minzoom: 4, maxzoom: CropLayer.index.max_zoom });
+      map.addLayer({ id: 'crops', type: 'raster', source: 'crops', paint: { 'raster-opacity': 0.6 } }, 'osm-fill');
+    }
+    map.setLayoutProperty('crops', 'visibility', e.target.checked ? 'visible' : 'none');
+  } catch (err) { e.target.checked = false; log('Crop map unavailable here: ' + err.message); }
+};
+function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('could not load ' + src)); document.head.appendChild(s); }); }
+
+// ---------- OAuth 2 PKCE ----------
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+async function login() {
+  const v = b64u(crypto.getRandomValues(new Uint8Array(48))), st = b64u(crypto.getRandomValues(new Uint8Array(12)));
+  sessionStorage.setItem('ipm:pkce', JSON.stringify({ v, st }));
+  const ch = b64u(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)));
+  location.href = `${S.web}/oauth2/authorize?` + new URLSearchParams({ response_type: 'code', client_id: S.client, redirect_uri: REDIRECT,
+    scope: 'read_prefs write_api', code_challenge: ch, code_challenge_method: 'S256', state: st });
+}
+async function finishLogin() {
+  const q = new URLSearchParams(location.search), code = q.get('code');
+  if (!code) return;
+  const p = JSON.parse(sessionStorage.getItem('ipm:pkce') || '{}');
+  window.history.replaceState(null, '', REDIRECT + (DEV ? '?dev' : ''));
+  if (q.get('state') !== p.st) { log('Login failed: state mismatch'); return; }
+  const r = await fetch(`${S.web}/oauth2/token`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: REDIRECT, client_id: S.client, code_verifier: p.v }) });
+  if (!r.ok) { log('Login failed: ' + r.status); return; }
+  token = (await r.json()).access_token; ls.set('ipm:token:' + (DEV ? 'dev' : 'live'), token);
+}
+const api = (path, opt = {}) => fetch(S.api + '/api/0.6/' + path, { ...opt, headers: { ...(opt.headers || {}), ...(token ? { Authorization: 'Bearer ' + token } : {}) } });
+async function whoami() {
+  if (!token) return;
+  const r = await api('user/details.json');
+  if (!r.ok) { token = null; ls.set('ipm:token:' + (DEV ? 'dev' : 'live'), null); return; }
+  const u = (await r.json()).user;
+  $('#who').textContent = 'Logged in as ' + u.display_name; $('#login').textContent = 'Log out';
+}
+$('#login').onclick = () => { if (token) { token = null; ls.set('ipm:token:' + (DEV ? 'dev' : 'live'), null); $('#who').textContent = 'Not logged in'; $('#login').textContent = 'Log in to OSM'; refreshUI(); } else login(); };
+
+// ---------- governorates ----------
+async function init() {
+  await finishLogin(); await whoami();
+  const idx = await (await fetch('candidates/index.json', { cache: 'no-cache' })).json();
+  $('#gov').innerHTML = '<option value="">Choose a governorate…</option>' + idx.map(g =>
+    `<option value="${g.file ? g.name : ''}" ${g.file ? '' : 'disabled'}>${g.name}${g.file ? ` — ${g.n.toLocaleString()}` : ' (not detected yet)'}</option>`).join('');
+  const last = ls.get('ipm:lastgov', '');
+  if (last && idx.some(g => g.name === last && g.file)) { $('#gov').value = last; loadGov(last); }
+}
+$('#gov').onchange = e => e.target.value && loadGov(e.target.value);
+async function loadGov(name) {
+  gov = name; ls.set('ipm:lastgov', name);
+  const j = await (await fetch(`candidates/${encodeURIComponent(name)}.json`, { cache: 'no-cache' })).json();
+  cands = j.rows.map(([id, lon, lat, r, score]) => ({ id, lon, lat, r, score, lon0: lon, lat0: lat, r0: r }));
+  D = ls.get(KEY(), {});
+  for (const c of cands) { const d = D[c.id]; if (d && d.lon) { c.lon = d.lon; c.lat = d.lat; c.r = d.r; } }
+  B = IPM.batches(cands);
+  bi = B.findIndex(b => b.list.some(c => !D[c.id] || D[c.id].s === 'skipped')); if (bi < 0) bi = 0;
+  $('#k-n').textContent = cands.length.toLocaleString();
+  drawAll();
+  await openBatch(bi);
+}
+const isOpen = c => !D[c.id] || D[c.id].s === 'skipped';
+async function openBatch(i) {
+  bi = i; const b = B[bi]; osm = null; checks.clear();
+  const [w, s, e, n] = b.bbox;
+  map.fitBounds([[w, s], [e, n]], { padding: 40, duration: 0 });
+  ci = Math.max(0, b.list.findIndex(c => !D[c.id]));
+  log(`Batch ${bi + 1}/${B.length}: ${b.list.length} candidates, ${((e - w) * 111 * Math.cos(n * Math.PI / 180)).toFixed(1)} × ${((n - s) * 111).toFixed(1)} km`);
+  await fetchOSM(b);
+  refreshUI(); show();
+}
+async function fetchOSM(b) {
+  const m = IPM.CFG.margin, box = [b.bbox[0] - m, b.bbox[1] - m, b.bbox[2] + m, b.bbox[3] + m];
+  const r = await fetch(`${S.api}/api/0.6/map?bbox=${box.map(v => v.toFixed(6)).join(',')}`);
+  if (!r.ok) { log(`OSM map call failed (${r.status}); checking candidates one by one`); osm = null; osmBox = null; return; }
+  osm = IPM.parseOSM(await r.text(), DOMParser); osmBox = box;
+  map.getSource('osm').setData({ type: 'FeatureCollection', features: osm.areas.filter(a => a.outer.length).map(a => ({ type: 'Feature', properties: {}, geometry: { type: 'MultiPolygon', coordinates: a.outer.map(o => [o]) } })) });
+  for (const c of b.list) if (!D[c.id] || D[c.id].s === 'skipped') autoMark(c);
+  save(); drawAll();
+}
+async function checkOne(c) {
+  if (osm) return IPM.check(c, osm);
+  const d = c.r / 111000 * 1.6, r = await fetch(`${S.api}/api/0.6/map?bbox=${[c.lon - d, c.lat - d, c.lon + d, c.lat + d].map(v => v.toFixed(6)).join(',')}`);
+  if (!r.ok) return { kind: 'flag', why: 'OSM data could not be fetched here (' + r.status + ')' };
+  return IPM.check(c, IPM.parseOSM(await r.text(), DOMParser));
+}
+function autoMark(c) {       // duplicates need no human: skip them automatically
+  const k = IPM.check(c, osm); checks.set(c.id, k);
+  if (k.kind === 'dup') D[c.id] = { s: 'dup', why: k.why, ref: k.ref };
+}
+// ---------- review ----------
+const cur = () => B[bi] && B[bi].list[ci];
+async function show() {
+  const c = cur(); if (!c) return;
+  const k = checks.get(c.id) || (osm ? IPM.check(c, osm) : await checkOne(c)); checks.set(c.id, k);
+  const ring = IPM.circle(c.lon, c.lat, c.r);
+  map.getSource('cur').setData({ type: 'FeatureCollection', features: [
+    { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [...ring, ring[0]] } },
+    ...ring.map(p => ({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: p } }))] });
+  const dim = Math.min(map.getContainer().clientWidth, map.getContainer().clientHeight) || 600;
+  const z = Math.log2(78271.5 * Math.cos(c.lat * Math.PI / 180) * dim / (5 * c.r));
+  map.easeTo({ center: [c.lon, c.lat], zoom: Math.min(17, Math.max(12, z)), duration: 250 });
+  $('#cid').textContent = c.id;
+  $('#cmeta').textContent = `Ø ${Math.round(2 * c.r)} m · ${(Math.PI * c.r * c.r / 1e4).toFixed(1)} ha · score ${c.score}`;
+  const d = D[c.id], st = $('#cstatus');
+  const label = { new: 'New circle', tag: 'Add tags to existing', dup: 'Duplicate — skipped', flag: 'Flagged' }[k.kind];
+  st.className = 'status ' + k.kind;
+  st.innerHTML = `<b>${label}</b><br>${esc(k.why)}${d && d.s !== 'skipped' ? `<br><span class="sub">Decision: ${d.s}${d.cs ? ' in changeset ' + d.cs : ''}</span>` : ''}` +
+    (k.ref ? `<br><a href="${S.web}/${k.ref[0]}/${k.ref[1]}" target="_blank" rel="noopener">${k.ref[0]} ${k.ref[1]}</a>` : '');
+  $('#b-force').hidden = k.kind !== 'flag';
+  const locked = d && ['uploaded', 'tagged', 'dup'].includes(d.s);
+  $('#b-acc').disabled = locked || k.kind === 'dup' || k.kind === 'flag'; $('#b-rej').disabled = locked;
+  $('#b-acc').textContent = k.kind === 'tag' ? 'Add tags' : 'Accept';
+}
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+function decide(s, force) {
+  const c = cur(); if (!c) return;
+  const k = checks.get(c.id); const d = D[c.id];
+  if (d && ['uploaded', 'tagged', 'dup'].includes(d.s)) return next();
+  if (s === 'accepted' && k && (k.kind === 'dup' || (k.kind === 'flag' && !force))) return;
+  undoStack.push([c.id, D[c.id] ? { ...D[c.id] } : null, ci]);
+  D[c.id] = { s, lon: c.lon, lat: c.lat, r: c.r, kind: s === 'accepted' ? (k && k.kind === 'tag' ? 'tag' : 'new') : undefined, ref: k && k.ref, forced: !!force };
+  save(); drawAll(); next();
+}
+function next() {
+  const L = B[bi].list;
+  for (let j = ci + 1; j < L.length; j++) if (!D[L[j].id]) { ci = j; refreshUI(); return show(); }
+  for (let j = 0; j < L.length; j++) if (!D[L[j].id]) { ci = j; refreshUI(); return show(); }
+  refreshUI(); log('Batch reviewed. Upload it (U) to move on.');
+  if (!pending().length) { const nb = B.findIndex((b, i) => i > bi && b.list.some(isOpen)); if (nb >= 0) openBatch(nb); }
+}
+function undo() {
+  const h = undoStack.pop(); if (!h) return;
+  const [id, prev, i] = h; if (prev) D[id] = prev; else delete D[id];
+  ci = i; save(); drawAll(); refreshUI(); show();
+}
+function nudge(dx, dy, dr) {
+  const c = cur(); if (!c || (D[c.id] && D[c.id].s !== 'skipped')) return;
+  const f = IPM.frame(c.lon, c.lat); [c.lon, c.lat] = f.from([dx, dy]); c.r *= dr;
+  checks.delete(c.id); show();
+}
+const pending = () => B[bi] ? B[bi].list.filter(c => D[c.id] && D[c.id].s === 'accepted') : [];
+function refreshUI() {
+  const done = cands.filter(c => D[c.id] && D[c.id].s !== 'skipped').length;
+  $('#k-done').textContent = `${done.toLocaleString()} / ${cands.length.toLocaleString()}`;
+  $('#prog').style.width = (cands.length ? 100 * done / cands.length : 0) + '%';
+  const b = B[bi]; if (!b) return;
+  const open = b.list.filter(c => !D[c.id]).length;
+  $('#k-batch').textContent = `${bi + 1} of ${B.length} · ${b.list.length - open}/${b.list.length} reviewed`;
+  const p = pending(); $('#k-pend').textContent = p.length;
+  const [w, s, e, n] = b.bbox;
+  $('#k-box').textContent = `Changeset area ≈ ${((e - w) * 111 * Math.cos(n * Math.PI / 180)).toFixed(1)} × ${((n - s) * 111).toFixed(1)} km`;
+  $('#b-up').disabled = !token || !p.length;
+  $('#b-up').title = token ? 'U' : 'Log in first';
+}
+function drawAll() {
+  map.getSource('all') && map.getSource('all').setData({ type: 'FeatureCollection', features: cands.map(c => ({ type: 'Feature',
+    properties: { s: D[c.id] ? D[c.id].s : (checks.get(c.id) || {}).kind || 'open' }, geometry: { type: 'Point', coordinates: [c.lon, c.lat] } })) });
+}
+// ---------- upload ----------
+async function upload() {
+  const list = pending(); if (!list.length || !token) return;
+  $('#b-up').disabled = true; log(`Re-checking ${list.length} against live OSM…`);
+  await fetchOSM(B[bi]);                                   // fresh data just before upload
+  const creates = [], tags = [];
+  for (const c of list) {
+    const k = await checkOne(c);
+    if (k.kind === 'dup') { D[c.id] = { s: 'dup', why: k.why, ref: k.ref }; log(`${c.id}: now a duplicate (${k.why}), dropped`); continue; }
+    if (k.kind === 'flag' && !D[c.id].forced) { D[c.id] = { ...D[c.id], s: 'skipped' }; log(`${c.id}: changed since review (${k.why}), back in the queue`); continue; }
+    if (k.kind === 'tag') tags.push({ c, area: k.area }); else creates.push(c);
+  }
+  save(); drawAll();
+  if (!creates.length && !tags.length) { refreshUI(); return; }
+  const tagsCS = {
+    created_by: 'Iraq Pivot Mapper ' + VERSION,
+    comment: `Add centre-pivot irrigated farmland (full circles) in ${gov} Governorate, Iraq #IraqPivots`,
+    hashtags: '#IraqPivots',
+    source: 'Iraq Farms Health crop map 2025-26;EOxCloudless 2025',
+    imagery_used: 'EOxCloudless 2025',
+    'source:crop_map': 'https://iraqfarmshealth.com/crops/ (CC BY 4.0, release crops-2026-complete)',
+    host: REDIRECT
+  };
+  try {
+    let r = await api('changeset/create', { method: 'PUT', headers: { 'Content-Type': 'text/xml' }, body: IPM.changesetXml(tagsCS) });
+    if (!r.ok) throw new Error('create ' + r.status + ' ' + await r.text());
+    const cs = (await r.text()).trim();
+    r = await api(`changeset/${cs}/upload`, { method: 'POST', headers: { 'Content-Type': 'text/xml' }, body: IPM.osmChange(cs, creates, tags) });
+    const body = await r.text();
+    await api(`changeset/${cs}/close`, { method: 'PUT' });
+    if (!r.ok) throw new Error('upload ' + r.status + ' ' + body);
+    for (const c of creates) D[c.id] = { ...D[c.id], s: 'uploaded', cs };
+    for (const { c } of tags) D[c.id] = { ...D[c.id], s: 'tagged', cs };
+    save(); drawAll();
+    log(`Changeset ${cs}: ${creates.length} new circles, ${tags.length} tagged`);
+    const nb = B.findIndex((b, i) => i > bi && b.list.some(isOpen));
+    if (!B[bi].list.some(c => !D[c.id])) { if (nb >= 0) await openBatch(nb); else log('Governorate finished.'); }
+    else refreshUI();
+  } catch (err) { log('Upload failed: ' + err.message); refreshUI(); }
+}
+$('#b-up').onclick = upload;
+// ---------- controls ----------
+$('#b-acc').onclick = () => decide('accepted');
+$('#b-force').onclick = () => decide('accepted', true);
+$('#b-rej').onclick = () => decide('rejected');
+$('#b-skip').onclick = () => decide('skipped');
+$('#b-undo').onclick = undo;
+$('#b-prev').onclick = () => { if (ci > 0) { ci--; show(); } };
+$('#b-next').onclick = () => { if (B[bi] && ci < B[bi].list.length - 1) { ci++; show(); } };
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT' || e.metaKey || e.ctrlKey) return;
+  const st = e.shiftKey ? 25 : 5, k = e.key.toLowerCase();
+  const act = { a: () => decide('accepted'), enter: () => decide('accepted'), x: () => decide('rejected'), s: () => decide('skipped'),
+    c: () => decide('accepted', true), z: undo, u: upload, '[': () => $('#b-prev').click(), ']': () => $('#b-next').click(),
+    arrowleft: () => nudge(-st, 0, 1), arrowright: () => nudge(st, 0, 1), arrowup: () => nudge(0, st, 1), arrowdown: () => nudge(0, -st, 1),
+    '+': () => nudge(0, 0, 1.02), '=': () => nudge(0, 0, 1.02), '-': () => nudge(0, 0, 1 / 1.02) }[k];
+  if (act) { e.preventDefault(); act(); }
+});
+$('#b-exp').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ server: DEV ? 'dev' : 'live', governorate: gov, decisions: D }, null, 1)], { type: 'application/json' }));
+  a.download = `ipm_${gov}_${new Date().toLocaleDateString('en-CA')}.json`; a.click();
+};
+$('#f-imp').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const j = JSON.parse(await f.text());
+  if (j.governorate !== gov) { log('That file is for ' + j.governorate); return; }
+  D = { ...j.decisions, ...D }; save(); drawAll(); refreshUI(); show(); log('Progress imported');
+};
+}
+</script>
+</body>
+</html>
