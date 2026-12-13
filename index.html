@@ -56,6 +56,7 @@ a{color:#79b8ff}
       <span>Candidates</span><b id="k-n">–</b>
       <span>Batch</span><b id="k-batch">–</b>
       <span>Done in governorate</span><b id="k-done">–</b>
+      <span>Not visible on EOX 2025</span><b id="k-novis">–</b>
     </div>
     <div class="bar"><i id="prog"></i></div>
   </section>
@@ -281,7 +282,7 @@ if (typeof module !== 'undefined') module.exports = IPM;
 
 <script>
 {
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 const DEV = new URLSearchParams(location.search).has('dev');
 // Register an OAuth 2 app at openstreetmap.org/oauth2/applications (and on the dev server for ?dev):
 // redirect URI = this page's URL, scopes read_prefs + write_api, "confidential" unticked (PKCE).
@@ -320,7 +321,7 @@ map.on('load', () => {
   map.addLayer({ id: 'osm-line', type: 'line', source: 'osm', paint: { 'line-color': '#00e5ff', 'line-width': 1.5 } });
   map.addSource('all', { type: 'geojson', data: empty });
   map.addLayer({ id: 'all', type: 'circle', source: 'all', paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 1.5, 13, 4],
-    'circle-color': ['match', ['get', 's'], 'uploaded', '#3fb950', 'accepted', '#3fb950', 'tagged', '#3fb950', 'rejected', '#f85149', 'dup', '#9aa0a6', 'flag', '#e3b505', '#ff00ff'],
+    'circle-color': ['match', ['get', 's'], 'uploaded', '#3fb950', 'accepted', '#3fb950', 'tagged', '#3fb950', 'rejected', '#f85149', 'dup', '#9aa0a6', 'novis', '#6e7681', 'flag', '#e3b505', '#ff00ff'],
     'circle-stroke-width': 0.5, 'circle-stroke-color': '#000' } });
   map.addSource('cur', { type: 'geojson', data: empty });
   map.addLayer({ id: 'cur', type: 'line', source: 'cur', paint: { 'line-color': '#ff00ff', 'line-width': 2.5 } });
@@ -410,6 +411,7 @@ async function openBatch(i) {
   log(`Batch ${bi + 1}/${B.length}: ${b.list.length} candidates, ${((e - w) * 111 * Math.cos(n * Math.PI / 180)).toFixed(1)} × ${((n - s) * 111).toFixed(1)} km`);
   await fetchOSM(b);
   refreshUI(); show();
+  scoreBatch(b);
 }
 async function fetchOSM(b) {
   const m = IPM.CFG.margin, box = [b.bbox[0] - m, b.bbox[1] - m, b.bbox[2] + m, b.bbox[3] + m];
@@ -430,6 +432,53 @@ function autoMark(c) {       // duplicates need no human: skip them automaticall
   const k = IPM.check(c, osm); checks.set(c.id, k);
   if (k.kind === 'dup') D[c.id] = { s: 'dup', why: k.why, ref: k.ref };
 }
+// ---------- EOX 2025 visibility (rule of 13 Dec 2026: map only pivots visible on BOTH the crop map and EOX 2025) ----------
+const VIS = { z: 14, faint: 0.35, visible: 0.6 };     // share of rim directions with a clear inside/outside contrast
+const tileCache = new Map(); let eoxOK = true;
+async function eoxTile(z, x, y) {
+  const k = z + '/' + x + '/' + y; if (tileCache.has(k)) return tileCache.get(k);
+  const p = fetch(eox(2025).replace('{z}', z).replace('{y}', y).replace('{x}', x), { mode: 'cors' })
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(b => createImageBitmap(b));
+  tileCache.set(k, p); if (tileCache.size > 600) tileCache.delete(tileCache.keys().next().value);
+  return p;
+}
+async function eoxScore(c) {
+  const z = VIS.z, W = 256 * 2 ** z, lat = c.lat * Math.PI / 180;
+  const px = (c.lon + 180) / 360 * W, py = (1 - Math.log(Math.tan(lat) + 1 / Math.cos(lat)) / Math.PI) / 2 * W;
+  const rp = c.r / (156543.03392 * Math.cos(lat) / 2 ** z), h = Math.ceil(rp * 1.3);
+  const x0 = Math.floor(px - h), y0 = Math.floor(py - h), n = 2 * h;
+  const cv = new OffscreenCanvas(n, n), g = cv.getContext('2d', { willReadFrequently: true });
+  const jobs = [];
+  for (let tx = Math.floor(x0 / 256); tx <= Math.floor((x0 + n) / 256); tx++)
+    for (let ty = Math.floor(y0 / 256); ty <= Math.floor((y0 + n) / 256); ty++)
+      jobs.push(eoxTile(z, tx, ty).then(bm => g.drawImage(bm, tx * 256 - x0, ty * 256 - y0)));
+  await Promise.all(jobs);
+  const d = g.getImageData(0, 0, n, n).data, cx = px - x0, cy = py - y0;
+  const at = (x, y) => { const i = (Math.round(y) * n + Math.round(x)) * 4; const R = d[i], G = d[i + 1], B = d[i + 2]; return [0.3 * R + 0.59 * G + 0.11 * B, 2 * G - R - B]; };
+  let good = 0; const N = 72;
+  for (let k = 0; k < N; k++) {
+    const a = 2 * Math.PI * k / N, ca = Math.cos(a), sa = Math.sin(a);
+    let Li = 0, Ei = 0, Lo = 0, Eo = 0, m = 0;
+    for (let f = 0.72; f <= 0.92; f += 0.05) { const v = at(cx + ca * rp * f, cy + sa * rp * f); Li += v[0]; Ei += v[1]; m++; }
+    for (let f = 1.08; f <= 1.28; f += 0.05) { const v = at(cx + ca * rp * f, cy + sa * rp * f); Lo += v[0]; Eo += v[1]; }
+    if (Math.abs(Li - Lo) / m >= 9 || Math.abs(Ei - Eo) / m >= 7) good++;
+  }
+  return good / N;
+}
+async function scoreBatch(b) {
+  let n = 0, hid = 0;
+  for (const c of b.list) {
+    if (B[bi] !== b) return;                    // batch changed
+    if (c.vis != null || (D[c.id] && D[c.id].s !== 'skipped')) continue;
+    try { c.vis = await eoxScore(c); } catch (e) { eoxOK = false; log('EOX visibility check unavailable (' + e.message + '); judge visibility yourself'); return; }
+    n++;
+    if (c.vis < VIS.faint && !D[c.id]) { D[c.id] = { s: 'novis', why: `not visible on EOX 2025 (${Math.round(c.vis * 100)} % of the rim)` }; hid++; }
+    if (cur() === c) show();
+  }
+  save(); drawAll(); refreshUI();
+  if (n) log(`EOX 2025 check: ${hid} of ${n} not visible, set aside`);
+  if (cur() && D[cur().id] && D[cur().id].s === 'novis') next();
+}
 // ---------- review ----------
 const cur = () => B[bi] && B[bi].list[ci];
 async function show() {
@@ -445,12 +494,16 @@ async function show() {
   $('#cid').textContent = c.id;
   $('#cmeta').textContent = `Ø ${Math.round(2 * c.r)} m · ${(Math.PI * c.r * c.r / 1e4).toFixed(1)} ha · score ${c.score}`;
   const d = D[c.id], st = $('#cstatus');
+  if (c.vis == null && eoxOK && !(d && d.s !== 'skipped')) eoxScore(c).then(v => { c.vis = v; if (cur() === c) show(); }).catch(() => {});
+  const visTxt = c.vis == null ? (eoxOK ? 'EOX 2025: checking…' : 'EOX 2025: check it yourself')
+    : c.vis >= VIS.visible ? 'EOX 2025: visible' : c.vis >= VIS.faint ? 'EOX 2025: faint — accept only if you can see the circle' : 'EOX 2025: not visible';
   const label = { new: 'New circle', tag: 'Add tags to existing', dup: 'Duplicate — skipped', flag: 'Flagged' }[k.kind];
   st.className = 'status ' + k.kind;
-  st.innerHTML = `<b>${label}</b><br>${esc(k.why)}${d && d.s !== 'skipped' ? `<br><span class="sub">Decision: ${d.s}${d.cs ? ' in changeset ' + d.cs : ''}</span>` : ''}` +
+  st.innerHTML = `<b>${label}</b><br>${esc(k.why)}<br><span class="sub">${visTxt}${c.vis != null ? ' (' + Math.round(c.vis * 100) + ' % of rim)' : ''}</span>${d && d.s !== 'skipped' ? `<br><span class="sub">Decision: ${d.s}${d.cs ? ' in changeset ' + d.cs : ''}</span>` : ''}` +
     (k.ref ? `<br><a href="${S.web}/${k.ref[0]}/${k.ref[1]}" target="_blank" rel="noopener">${k.ref[0]} ${k.ref[1]}</a>` : '');
   $('#b-force').hidden = k.kind !== 'flag';
   const locked = d && ['uploaded', 'tagged', 'dup'].includes(d.s);
+  if (d && d.s === 'novis') st.innerHTML += '<br><span class="sub">Set aside: not visible on EOX 2025. Accept only if you can see the circle.</span>';
   $('#b-acc').disabled = locked || k.kind === 'dup' || k.kind === 'flag'; $('#b-rej').disabled = locked;
   $('#b-acc').textContent = k.kind === 'tag' ? 'Add tags' : 'Accept';
 }
@@ -485,6 +538,7 @@ const pending = () => B[bi] ? B[bi].list.filter(c => D[c.id] && D[c.id].s === 'a
 function refreshUI() {
   const done = cands.filter(c => D[c.id] && D[c.id].s !== 'skipped').length;
   $('#k-done').textContent = `${done.toLocaleString()} / ${cands.length.toLocaleString()}`;
+  $('#k-novis').textContent = cands.filter(c => D[c.id] && D[c.id].s === 'novis').length.toLocaleString();
   $('#prog').style.width = (cands.length ? 100 * done / cands.length : 0) + '%';
   const b = B[bi]; if (!b) return;
   const open = b.list.filter(c => !D[c.id]).length;
@@ -518,6 +572,7 @@ async function upload() {
     comment: `Add centre-pivot irrigated farmland (full circles) in ${gov} Governorate, Iraq #IraqPivots`,
     hashtags: '#IraqPivots',
     source: 'Iraq Farms Health crop map 2025-26;EOxCloudless 2025',
+    note: 'Mapped only where the circle shows on both the 2025-26 crop map and EOxCloudless 2025',
     imagery_used: 'EOxCloudless 2025',
     'source:crop_map': 'https://iraqfarmshealth.com/crops/ (CC BY 4.0, release crops-2026-complete)',
     host: REDIRECT

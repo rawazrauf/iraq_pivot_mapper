@@ -15,7 +15,7 @@ Maps full-circle centre-pivot irrigated farmland across Iraq to OpenStreetMap, o
 
 - **Full circles only.** Semi-circles, three-quarter circles and other partial pivots are not mapped.
 - **Tags:** `landuse=farmland` + `irrigation=pivot`. Crop type is never tagged.
-- **When the sources disagree, the 2025–26 crop map wins.** A circle the crop map shows is mapped even if EOX 2025 looks different. A field the crop map marks "no crop" is skipped.
+- **A pivot must show on both sources.** It's mapped only if the circle appears on the 2025–26 crop map *and* on EOxCloudless 2025, so anyone can check it against imagery they can open. Fields the crop map marks "no crop" are never candidates. Circles that don't show on EOX 2025 are set aside. (This replaced an earlier "the crop map wins" rule on 13 Dec 2026.)
 - **Geometry:** a 20-node circle, as iD's circularise makes it (no arc over 20°), not a dense polygon.
 - **No duplicates:** every candidate is checked against existing OSM areas and pivot nodes, including circles that are slightly smaller or larger.
 - **Small changesets:** each changeset covers at most about 7.5 × 9 km and holds at most 100 circles, so it doesn't swamp the history view in iD.
@@ -29,7 +29,7 @@ Maps full-circle centre-pivot irrigated farmland across Iraq to OpenStreetMap, o
 
 1. Open the tool and log in to OSM.
 2. Choose a governorate. The tool opens the first unfinished batch and checks it against OSM.
-3. Decide each candidate. Duplicates are skipped for you, and flagged ones need **C** to create them anyway.
+3. Decide each candidate. The tool skips duplicates and anything not visible on EOX 2025. Flagged candidates need **C** to create them anyway.
 4. Press **U** to upload the batch as one changeset. The tool re-checks against live OSM first, then moves to the next batch.
 
 Progress is saved in your browser for each server and governorate. **Export progress** backs it up or moves it to another browser.
@@ -65,6 +65,18 @@ When a batch opens, the tool makes one `/api/0.6/map` call for the batch area. E
 
 Just before upload, the batch is checked again against live OSM. Candidates that have become duplicates are dropped, and ones that changed are sent back to the queue.
 
+### EOX 2025 visibility check
+
+The tool reads the same EOX 2025 tiles the map shows, at zoom 14. For each of 72 directions it compares a band just inside the circle (72–92 % of the radius) with a band just outside it (108–128 %), on brightness and greenness. The score is the share of directions with a clear difference:
+
+| Share of the rim | Result |
+|---|---|
+| ≥ 60 % | Visible |
+| 35–60 % | Faint: accept only if you can see the circle |
+| < 35 % | Not visible: set aside automatically |
+
+Set-aside candidates are grey on the map and still reachable with `[` / `]`. If you can see the circle, **Accept** still works on them. If the tiles can't be read, the tool says so and leaves the judgement to you.
+
 ### Changeset tags
 
 | Tag | Value |
@@ -73,6 +85,7 @@ Just before upload, the batch is checked again against live OSM. Candidates that
 | `hashtags` | `#IraqPivots` |
 | `source` | `Iraq Farms Health crop map 2025-26;EOxCloudless 2025` |
 | `imagery_used` | `EOxCloudless 2025` |
+| `note` | Mapped only where the circle shows on both the 2025-26 crop map and EOxCloudless 2025 |
 | `source:crop_map` | `https://iraqfarmshealth.com/crops/ (CC BY 4.0, release crops-2026-complete)` |
 | `created_by` | `Iraq Pivot Mapper <version>` |
 | `host` | the tool's URL |
