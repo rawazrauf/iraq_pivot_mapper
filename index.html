@@ -374,7 +374,7 @@ async function whoami() {
   const r = await api('user/details.json');
   if (!r.ok) { token = null; ls.set('ipm:token:' + (DEV ? 'dev' : 'live'), null); return; }
   const u = (await r.json()).user;
-  $('#who').textContent = 'Logged in as ' + u.display_name; $('#login').textContent = 'Log out';
+  $('#who').textContent = 'Logged in as ' + u.display_name; $('#login').textContent = 'Log out'; refreshUI();
 }
 if (S.client.startsWith('PASTE_')) { $('#login').disabled = true; $('#who').textContent = 'No OSM app registered for this server yet'; }
 $('#login').onclick = () => { if (token) { token = null; ls.set('ipm:token:' + (DEV ? 'dev' : 'live'), null); $('#who').textContent = 'Not logged in'; $('#login').textContent = 'Log in to OSM'; refreshUI(); } else login(); };
@@ -493,7 +493,7 @@ function refreshUI() {
   const [w, s, e, n] = b.bbox;
   $('#k-box').textContent = `Changeset area ≈ ${((e - w) * 111 * Math.cos(n * Math.PI / 180)).toFixed(1)} × ${((n - s) * 111).toFixed(1)} km`;
   $('#b-up').disabled = !token || !p.length;
-  $('#b-up').title = token ? 'U' : 'Log in first';
+  $('#b-up').textContent = token ? 'Upload batch' : 'Log in to upload';
 }
 function drawAll() {
   map.getSource('all') && map.getSource('all').setData({ type: 'FeatureCollection', features: cands.map(c => ({ type: 'Feature',
