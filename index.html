@@ -283,7 +283,7 @@ if (typeof module !== 'undefined') module.exports = IPM;
 
 <script>
 {
-const VERSION = '0.2.1';
+const VERSION = '0.2.2';
 const DEV = new URLSearchParams(location.search).has('dev');
 // Register an OAuth 2 app at openstreetmap.org/oauth2/applications (and on the dev server for ?dev):
 // redirect URI = this page's URL, scopes read_prefs + write_api, "confidential" unticked (PKCE).
@@ -384,7 +384,8 @@ $('#login').onclick = () => { if (token) { token = null; ls.set('ipm:token:' + (
 
 // ---------- governorates ----------
 async function init() {
-  await finishLogin(); await whoami();
+  try { await finishLogin(); } catch (e) { $('#who').textContent = 'Login failed: ' + e.message; log('Login failed: ' + e.message); }
+  try { await whoami(); } catch (e) { log('Could not reach OSM to check the login: ' + e.message); }
   const idx = await (await fetch('candidates/index.json', { cache: 'no-cache' })).json();
   $('#gov').innerHTML = '<option value="">Choose a governorate…</option>' + idx.map(g =>
     `<option value="${g.file ? g.name : ''}" ${g.file ? '' : 'disabled'}>${g.name}${g.file ? ` — ${g.n.toLocaleString()}` : ' (not detected yet)'}</option>`).join('');
