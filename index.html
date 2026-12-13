@@ -283,7 +283,7 @@ if (typeof module !== 'undefined') module.exports = IPM;
 
 <script>
 {
-const VERSION = '0.2.2';
+const VERSION = '0.2.3';
 const DEV = new URLSearchParams(location.search).has('dev');
 // Register an OAuth 2 app at openstreetmap.org/oauth2/applications (and on the dev server for ?dev):
 // redirect URI = this page's URL, scopes read_prefs + write_api, "confidential" unticked (PKCE).
@@ -576,9 +576,10 @@ async function upload() {
     created_by: 'Iraq Pivot Mapper ' + VERSION,
     comment: `Add centre-pivot irrigated farmland (full circles) in ${gov} Governorate, Iraq #IraqPivots`,
     hashtags: '#IraqPivots',
-    source: 'Iraq Farms Health crop map 2025-26;EOxCloudless 2025',
+    source: 'EOX Sentinel-2 Cloudless 2025;Iraq Farms Health crop map 2025-26',
+    'source:imagery': 'EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2025)',
     note: 'Mapped only where the circle shows on both the 2025-26 crop map and EOxCloudless 2025',
-    imagery_used: 'EOxCloudless 2025',
+    imagery_used: 'EOX Sentinel-2 Cloudless 2025',
     'source:crop_map': 'https://iraqfarmshealth.com/crops/ (CC BY 4.0, release crops-2026-complete)',
     host: REDIRECT
   };

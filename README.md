@@ -83,8 +83,9 @@ Set-aside candidates are grey on the map and still reachable with `[` / `]`. If 
 |---|---|
 | `comment` | Add centre-pivot irrigated farmland (full circles) in &lt;Governorate&gt; Governorate, Iraq #IraqPivots |
 | `hashtags` | `#IraqPivots` |
-| `source` | `Iraq Farms Health crop map 2025-26;EOxCloudless 2025` |
-| `imagery_used` | `EOxCloudless 2025` |
+| `source` | `EOX Sentinel-2 Cloudless 2025;Iraq Farms Health crop map 2025-26` |
+| `source:imagery` | `EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2025)` |
+| `imagery_used` | `EOX Sentinel-2 Cloudless 2025` |
 | `note` | Mapped only where the circle shows on both the 2025-26 crop map and EOxCloudless 2025 |
 | `source:crop_map` | `https://iraqfarmshealth.com/crops/ (CC BY 4.0, release crops-2026-complete)` |
 | `created_by` | `Iraq Pivot Mapper <version>` |
