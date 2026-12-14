@@ -338,7 +338,7 @@ if (typeof module !== 'undefined') module.exports = IPM;
 
 <script>
 {
-const VERSION = '0.6.1';
+const VERSION = '0.6.2';
 const DEV = new URLSearchParams(location.search).has('dev');
 // Register an OAuth 2 app at openstreetmap.org/oauth2/applications (and on the dev server for ?dev):
 // redirect URI = this page's URL, scopes read_prefs + write_api, "confidential" unticked (PKCE).
@@ -430,9 +430,9 @@ const api = (path, opt = {}) => fetch(S.api + '/api/0.6/' + path, { ...opt, head
 async function whoami() {
   if (!token) return;
   const r = await api('user/details.json');
-  if (!r.ok) { token = null; ls.set('ipm:token:' + (DEV ? 'dev' : 'live'), null); return; }
+  if (!r.ok) { token = null; ls.set('ipm:token:' + (DEV ? 'dev' : 'live'), null); $('#who').textContent = `OSM did not accept the login (${r.status}); try again`; log('user/details ' + r.status); return; }
   const u = (await r.json()).user;
-  $('#who').textContent = 'Logged in as ' + u.display_name; $('#login').textContent = 'Log out'; refreshUI();
+  $('#who').textContent = 'Logged in as ' + u.display_name; $('#login').textContent = 'Log out'; refreshUI(); syncBar();
 }
 if (S.client.startsWith('PASTE_')) { $('#login').disabled = true; $('#who').textContent = 'No OSM app registered for this server yet'; }
 $('#login').onclick = () => { if (token) { token = null; ls.set('ipm:token:' + (DEV ? 'dev' : 'live'), null); $('#who').textContent = 'Not logged in'; $('#login').textContent = 'Log in to OSM'; refreshUI(); } else login(); };
@@ -440,7 +440,7 @@ $('#login').onclick = () => { if (token) { token = null; ls.set('ipm:token:' + (
 // ---------- governorates ----------
 async function init() {
   try { await finishLogin(); } catch (e) { $('#who').textContent = 'Login failed: ' + e.message; log('Login failed: ' + e.message); }
-  try { await whoami(); } catch (e) { log('Could not reach OSM to check the login: ' + e.message); }
+  try { await whoami(); } catch (e) { $('#who').textContent = 'Could not reach OSM to check the login: ' + e.message; log('Could not reach OSM to check the login: ' + e.message); }
   const idx = await (await fetch('candidates/index.json', { cache: 'no-cache' })).json();
   $('#gov').innerHTML = '<option value="">Choose a governorate…</option>' + idx.map(g =>
     `<option value="${g.file ? g.name : ''}" ${g.file ? '' : 'disabled'}>${g.name}${g.file ? ` — ${g.n.toLocaleString()}` : ' (not detected yet)'}</option>`).join('');
@@ -590,8 +590,11 @@ function next() {
   const L = B[bi].list;
   for (let j = ci + 1; j < L.length; j++) if (!D[L[j].id]) { ci = j; refreshUI(); return show(); }
   for (let j = 0; j < L.length; j++) if (!D[L[j].id]) { ci = j; refreshUI(); return show(); }
-  refreshUI(); log('Batch reviewed. Upload it (U) to move on.');
-  if (!pending().length) { const nb = B.findIndex((b, i) => i > bi && b.list.some(isOpen)); if (nb >= 0) openBatch(nb); }
+  refreshUI();
+  const nb = B.findIndex((b, i) => i > bi && b.list.some(c => !D[c.id])) ;
+  const nb2 = nb >= 0 ? nb : B.findIndex(b => b.list.some(c => !D[c.id]));
+  if (pending().length) log(`Batch ${bi + 1} reviewed: ${pending().length} accepted waiting to upload (come back with ◀ Batch, or it reopens first next time)`);
+  if (nb2 >= 0 && nb2 !== bi) openBatch(nb2); else log('No unreviewed candidates left in this governorate.');
 }
 function undo() {
   const h = undoStack.pop(); if (!h) return;
@@ -706,19 +709,19 @@ document.addEventListener('keydown', e => {
 // ---------- phone action bar: mirrors the panel's buttons ----------
 function syncBar() {
   const c = cur(), k = c && checks.get(c.id), d = c && D[c.id];
-  const label = !c ? 'Choose a governorate in the panel.' :
+  const label = !c ? 'Choose a governorate in the panel.' + (token ? '' : `<br><span style="color:var(--warn)">${esc($('#who').textContent)}</span>`) :
     `<b>${esc(c.id)}</b> · ${k ? { new: 'New circle', tag: 'Add tags', refit: 'Poor outline', dup: 'Duplicate', flag: 'Flagged' }[k.kind] : '…'}` +
-    `${d && d.s !== 'skipped' ? ' · ' + esc(d.s) : ''}<br><span class="sub">${c.vis == null ? 'EOX: checking' : 'EOX: ' + Math.round(c.vis * 100) + ' % of rim'} · score ${c.score} · batch ${bi + 1}/${B.length} · ${$('#k-pend').textContent} to upload</span>`;
+    `${d && d.s !== 'skipped' ? ' · ' + esc(d.s) : ''}${token ? '' : `<br><span style="color:var(--warn)">${esc($('#who').textContent)}</span>`}<br><span class="sub">${c.vis == null ? 'EOX: checking' : 'EOX: ' + Math.round(c.vis * 100) + ' % of rim'} · score ${c.score} · batch ${bi + 1}/${B.length} · ${$('#k-pend').textContent} to upload</span>`;
   $('#m-st').innerHTML = label;
   $('#m-acc').disabled = $('#b-acc').disabled; $('#m-acc').textContent = $('#b-acc').textContent;
   $('#m-rej').disabled = $('#b-rej').disabled;
   const alt = !$('#b-regeo').hidden ? $('#b-regeo') : !$('#b-force').hidden ? $('#b-force') : null;
   $('#m-alt').hidden = !alt; if (alt) $('#m-alt').textContent = alt.textContent;
-  $('#m-up').disabled = $('#b-up').disabled; $('#m-up').textContent = token ? `Upload (${$('#k-pend').textContent})` : 'Log in first';
+  $('#m-up').disabled = token ? $('#b-up').disabled : false; $('#m-up').textContent = token ? `Upload (${$('#k-pend').textContent})` : 'Log in to OSM';
 }
 const tap = (id, f) => $(id).onclick = f;
 tap('#m-acc', () => $('#b-acc').click()); tap('#m-rej', () => $('#b-rej').click()); tap('#m-skip', () => $('#b-skip').click());
-tap('#m-undo', () => $('#b-undo').click()); tap('#m-up', () => $('#b-up').click());
+tap('#m-undo', () => $('#b-undo').click()); tap('#m-up', () => token ? $('#b-up').click() : login());
 tap('#m-alt', () => (!$('#b-regeo').hidden ? $('#b-regeo') : $('#b-force')).click());
 tap('#m-prev', () => $('#b-prev').click()); tap('#m-next', () => $('#b-next').click());
 tap('#m-l', () => nudge(-5, 0, 1)); tap('#m-r', () => nudge(5, 0, 1)); tap('#m-u', () => nudge(0, 5, 1)); tap('#m-d', () => nudge(0, -5, 1));
