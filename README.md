@@ -4,12 +4,32 @@ Maps full-circle centre-pivot irrigated farmland across Iraq to OpenStreetMap, o
 
 **Tool:** https://rawazrauf.github.io/iraq_pivot_mapper/
 
+![Iraq Pivot Mapper reviewing a candidate in Karbala over EOX 2025](docs/images/review-new-circle.jpg)
+
 ## Status
 
 | Governorate | Candidates | Detected | Mapped |
 |---|---:|---|---|
-| Karbala | 2,122 | 13 Dec 2026 | in progress |
+| Karbala | 2,122 | 13 Dec 2026 | done 14 Dec 2026: 1,724 pivots in OSM. 427 not visible on EOX 2025 were left for EOX 2026 |
 | The other 18 | — | not yet | — |
+
+## Screenshots
+
+**Karbala in the tool**, near the end of review. Green dots are uploaded circles, grey ones are not visible on EOX 2025, and magenta ones are still open. The crop-map overlay is switched on.
+
+![Karbala overview in the review tool](docs/images/karbala-overview.jpg)
+
+**A candidate already in OSM** is skipped automatically. The card links to the existing way and to iD.
+
+![Duplicate candidate skipped automatically](docs/images/review-duplicate-skipped.jpg)
+
+**Changesets stay compact** in the OSM history view: one per batch, at most about 7.5 × 9 km.
+
+![Iraq Pivot Mapper changesets in the OSM history view](docs/images/karbala-changesets.jpg)
+
+**Overpass turbo check after Karbala:** 1,724 `irrigation=pivot` ways, all closed and circular, none overlapping.
+
+![Overpass turbo result for Karbala pivots](docs/images/karbala-overpass-turbo.jpg)
 
 ## Mapping rules
 
