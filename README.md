@@ -44,6 +44,7 @@ To test against the OSM dev server, open the tool with [`?dev`](https://rawazrau
 | `X` | Reject |
 | `S` | Skip for now |
 | `C` | Create a flagged candidate anyway |
+| `G` | Replace a poor existing outline with the circle |
 | Arrow keys | Move the circle 5 m (`Shift`: 25 m) |
 | `+` / `−` | Change the radius by 2 % |
 | `Z` | Undo |
@@ -56,12 +57,19 @@ When a batch opens, the tool makes one `/api/0.6/map` call for the batch area. E
 
 | What's already in OSM | What the tool does |
 |---|---|
-| Pivot area or node at the same place: centre within 25 % of the radius and size ratio 0.8–1.25, or ≥ 50 % overlap | Skips it automatically as a duplicate |
-| A round area (roundness ≥ 0.85) with the same centre and size but no pivot tag | Adds `irrigation=pivot` (and `landuse=farmland` if missing) to the existing area |
+| A pivot area that fits the new circle well (fit ≥ 85 %), or a pivot node | Skips it automatically as a duplicate |
+| A round area with the same centre and size, no pivot tag, fit ≥ 85 % | **Add tags**: `irrigation=pivot` (and `landuse=farmland` if missing) on the existing area |
+| The same field drawn as one simple closed way that fits poorly (fit < 85 %): too small, offset or coarse, pivot-tagged or not | **Existing outline is poor**: press **G** to replace the outline, or skip and fix it in iD |
 | An existing area covering ≥ 90 % of the circle | Flags it ("inside an existing area") |
 | An existing area covering 10–90 % of the circle | Flags it ("overlaps") |
 | A farmland or pivot multipolygon that can't be read whole | Flags it |
 | Nothing nearby | New circle |
+
+**Fit** is the overlap of the existing outline and the new circle divided by their combined area (intersection over union). It's shown on the card.
+
+**Replace outline (G).** The tool keeps the existing way, with its ID, history and tags. It gives the way the new 32-node circle, adds `irrigation=pivot` (and `landuse=farmland` if there's no landuse), and deletes the old nodes with `if-unused`. It refuses, and points you to iD, if any old node is shared with another way, belongs to a relation or carries tags, or if the way is a relation member. Any other existing tag, such as a different `landuse`, is left for you to judge in iD. Changesets that replace outlines say so in their comment.
+
+**Open in iD** on every card opens iD on that spot (and on the existing way, if there is one) with EOX 2025 as the background.
 
 Just before upload, the batch is checked again against live OSM. Candidates that have become duplicates are dropped, and ones that changed are sent back to the queue.
 
