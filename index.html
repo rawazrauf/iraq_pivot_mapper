@@ -114,7 +114,7 @@ const IPM = (() => {
   const RAD = Math.PI / 180;
   const CFG = {
     cellDeg: 0.08,           // a batch never spans more than ~7.5 km × 8.9 km (plus circle radii)
-    maxPerBatch: 100,
+    maxPerBatch: 30,         // 30 circles × 33 elements ≈ 990 — stays under OSMCha's 'possible import' flag (1,000 created elements)
     margin: 0.012,           // OSM fetch margin around a batch (deg) ≥ largest radius
     dupDist: 0.25, ratioMin: 0.8, ratioMax: 1.25,
     roundness: 0.85, inside: 0.9, overlap: 0.1,
@@ -316,7 +316,7 @@ if (typeof module !== 'undefined') module.exports = IPM;
 
 <script>
 {
-const VERSION = '0.4.0';
+const VERSION = '0.5.0';
 const DEV = new URLSearchParams(location.search).has('dev');
 // Register an OAuth 2 app at openstreetmap.org/oauth2/applications (and on the dev server for ?dev):
 // redirect URI = this page's URL, scopes read_prefs + write_api, "confidential" unticked (PKCE).

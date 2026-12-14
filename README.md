@@ -38,7 +38,7 @@ Maps full-circle centre-pivot irrigated farmland across Iraq to OpenStreetMap, o
 - **A pivot must show on both sources.** It's mapped only if the circle appears on the 2025–26 crop map *and* on EOxCloudless 2025, so anyone can check it against imagery they can open. Fields the crop map marks "no crop" are never candidates. Circles that don't show on EOX 2025 are set aside. (This replaced an earlier "the crop map wins" rule on 13 Dec 2026.)
 - **Geometry:** the same vertex count as iD's circularise (iD 2.40 and later): segments of about 4 m, kept between 12 and 32 vertices. Every pivot-sized circle therefore gets 32 nodes (33 references in the closed way), not a dense polygon. The first few circles, uploaded with v0.2.x, have 20 nodes.
 - **No duplicates:** every candidate is checked against existing OSM areas and pivot nodes, including circles that are slightly smaller or larger.
-- **Small changesets:** each changeset covers at most about 7.5 × 9 km and holds at most 100 circles, so it doesn't swamp the history view in iD.
+- **Small changesets:** each changeset covers at most about 7.5 × 9 km and holds at most 30 circles (about 1,000 elements). That keeps the history view in iD readable and keeps changesets under OSMCha's "possible import" flag.
 
 ## Sources
 
