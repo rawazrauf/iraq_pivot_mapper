@@ -55,6 +55,8 @@ Maps full-circle centre-pivot irrigated farmland across Iraq to OpenStreetMap, o
 
 Progress is saved in your browser for each server and governorate. **Export progress** backs it up or moves it to another browser.
 
+**On a phone,** the panel folds away under the map and a bar at the bottom holds the controls: Reject / Skip / Accept, Undo, Upload, move (← ↑ ↓ →), size (− +), Prev / Next, and **Panel**, which opens the login, governorate and batch controls.
+
 To test against the OSM dev server, open the tool with [`?dev`](https://rawazrauf.github.io/iraq_pivot_mapper/?dev). The dev login stays disabled until a dev-server client ID is added.
 
 ### Keys

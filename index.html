@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Iraq Pivot Mapper</title>
 <link href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.css" rel="stylesheet">
 <style>
@@ -33,7 +33,21 @@ kbd{font:11px ui-monospace,monospace;background:#26292d;border:1px solid var(--l
 #log{font-size:12px;color:var(--mute);max-height:140px;overflow:auto;white-space:pre-wrap}
 .toggle{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--ink);margin:0}
 a{color:#79b8ff}
-@media(max-width:760px){#app{grid-template-columns:1fr;grid-template-rows:55% 45%}#side{order:2;border-right:0;border-top:1px solid var(--line)}}
+#mbar{display:none}
+@media(max-width:760px){
+  #app{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto auto;height:100dvh}
+  #map{order:1}#mbar{order:2}#side{order:3;border-right:0;border-top:1px solid var(--line);max-height:0;overflow:hidden}
+  body.panel #side{max-height:48dvh;overflow:auto}
+  #mbar{display:block;background:var(--panel);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+  #mbar .st{font-size:13px;line-height:1.35;margin-bottom:6px;min-height:36px}
+  #mbar .st b{font-size:14px}
+  #mbar .r{display:grid;gap:6px;margin-top:6px}
+  #mbar .r3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #mbar .r6{grid-template-columns:repeat(6,minmax(0,1fr))}
+  #mbar button{min-height:46px;font-size:15px;padding:6px 4px}
+  #mbar .r6 button{min-height:40px;font-size:16px}
+  .maplibregl-ctrl-attrib.maplibregl-compact-show .maplibregl-ctrl-attrib-inner{display:none}
+}
 </style>
 </head>
 <body>
@@ -106,6 +120,13 @@ a{color:#79b8ff}
   </section>
 </aside>
 <div id="map"></div>
+<div id="mbar">
+  <div class="st" id="m-st">Choose a governorate in the panel.</div>
+  <div class="r r3"><button id="m-rej" class="btn-bad">Reject</button><button id="m-skip">Skip</button><button id="m-acc" class="btn-ok">Accept</button></div>
+  <div class="r r3"><button id="m-alt" hidden></button><button id="m-undo">Undo</button><button id="m-up" class="btn-acc">Upload</button></div>
+  <div class="r r6"><button id="m-l" aria-label="Move west">←</button><button id="m-u" aria-label="Move north">↑</button><button id="m-d" aria-label="Move south">↓</button><button id="m-r" aria-label="Move east">→</button><button id="m-minus" aria-label="Smaller">−</button><button id="m-plus" aria-label="Bigger">+</button></div>
+  <div class="r r3"><button id="m-prev">◀ Prev</button><button id="m-panel">Panel</button><button id="m-next">Next ▶</button></div>
+</div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.js"></script>
@@ -317,7 +338,7 @@ if (typeof module !== 'undefined') module.exports = IPM;
 
 <script>
 {
-const VERSION = '0.5.1';
+const VERSION = '0.6.0';
 const DEV = new URLSearchParams(location.search).has('dev');
 // Register an OAuth 2 app at openstreetmap.org/oauth2/applications (and on the dev server for ?dev):
 // redirect URI = this page's URL, scopes read_prefs + write_api, "confidential" unticked (PKCE).
@@ -552,6 +573,7 @@ async function show() {
   if (d && d.s === 'novis') st.innerHTML += '<br><span class="sub">Set aside: not visible on EOX 2025. Accept only if you can see the circle.</span>';
   $('#b-acc').disabled = locked || k.kind === 'dup' || k.kind === 'flag' || k.kind === 'refit'; $('#b-rej').disabled = locked;
   $('#b-acc').textContent = k.kind === 'tag' ? 'Add tags' : 'Accept';
+  syncBar();
 }
 const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 function decide(s, force, regeo) {
@@ -596,6 +618,7 @@ function refreshUI() {
   $('#k-box').textContent = (elsewhere.length ? `Accepted circles also waiting in batch ${elsewhere.join(', ')}. ` : '') + `Changeset area ≈ ${((e - w) * 111 * Math.cos(n * Math.PI / 180)).toFixed(1)} × ${((n - s) * 111).toFixed(1)} km`;
   $('#b-up').disabled = !token || !p.length;
   $('#b-up').textContent = token ? 'Upload batch' : 'Log in to upload';
+  syncBar();
 }
 function drawAll() {
   map.getSource('all') && map.getSource('all').setData({ type: 'FeatureCollection', features: cands.map(c => ({ type: 'Feature',
@@ -680,6 +703,27 @@ document.addEventListener('keydown', e => {
     '+': () => nudge(0, 0, 1.02), '=': () => nudge(0, 0, 1.02), '-': () => nudge(0, 0, 1 / 1.02) }[k];
   if (act) { e.preventDefault(); act(); }
 });
+// ---------- phone action bar: mirrors the panel's buttons ----------
+function syncBar() {
+  const c = cur(), k = c && checks.get(c.id), d = c && D[c.id];
+  const label = !c ? 'Choose a governorate in the panel.' :
+    `<b>${esc(c.id)}</b> · ${k ? { new: 'New circle', tag: 'Add tags', refit: 'Poor outline', dup: 'Duplicate', flag: 'Flagged' }[k.kind] : '…'}` +
+    `${d && d.s !== 'skipped' ? ' · ' + esc(d.s) : ''}<br><span class="sub">${c.vis == null ? 'EOX: checking' : 'EOX: ' + Math.round(c.vis * 100) + ' % of rim'} · score ${c.score} · batch ${bi + 1}/${B.length} · ${$('#k-pend').textContent} to upload</span>`;
+  $('#m-st').innerHTML = label;
+  $('#m-acc').disabled = $('#b-acc').disabled; $('#m-acc').textContent = $('#b-acc').textContent;
+  $('#m-rej').disabled = $('#b-rej').disabled;
+  const alt = !$('#b-regeo').hidden ? $('#b-regeo') : !$('#b-force').hidden ? $('#b-force') : null;
+  $('#m-alt').hidden = !alt; if (alt) $('#m-alt').textContent = alt.textContent;
+  $('#m-up').disabled = $('#b-up').disabled; $('#m-up').textContent = token ? `Upload (${$('#k-pend').textContent})` : 'Log in first';
+}
+const tap = (id, f) => $(id).onclick = f;
+tap('#m-acc', () => $('#b-acc').click()); tap('#m-rej', () => $('#b-rej').click()); tap('#m-skip', () => $('#b-skip').click());
+tap('#m-undo', () => $('#b-undo').click()); tap('#m-up', () => $('#b-up').click());
+tap('#m-alt', () => (!$('#b-regeo').hidden ? $('#b-regeo') : $('#b-force')).click());
+tap('#m-prev', () => $('#b-prev').click()); tap('#m-next', () => $('#b-next').click());
+tap('#m-l', () => nudge(-5, 0, 1)); tap('#m-r', () => nudge(5, 0, 1)); tap('#m-u', () => nudge(0, 5, 1)); tap('#m-d', () => nudge(0, -5, 1));
+tap('#m-plus', () => nudge(0, 0, 1.02)); tap('#m-minus', () => nudge(0, 0, 1 / 1.02));
+tap('#m-panel', () => { document.body.classList.toggle('panel'); setTimeout(() => map.resize(), 50); });
 $('#b-exp').onclick = () => {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify({ server: DEV ? 'dev' : 'live', governorate: gov, decisions: D }, null, 1)], { type: 'application/json' }));
