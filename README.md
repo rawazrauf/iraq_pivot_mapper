@@ -11,7 +11,7 @@ Maps full-circle centre-pivot irrigated farmland across Iraq to OpenStreetMap, o
 | Governorate | Candidates | Detected | Mapped |
 |---|---:|---|---|
 | Karbala | 2,122 | 13 Dec 2026 | done 14 Dec 2026: 1,724 pivots in OSM. 427 not visible on EOX 2025 were left for EOX 2026 |
-| Anbar | 3,756 | 14 Dec 2026 | in progress |
+| Anbar | 3,756 | 14 Dec 2026 | in progress (most of the 357 batches reviewed) |
 | The other 17 | — | not yet | — |
 
 ## Screenshots
@@ -27,6 +27,31 @@ Maps full-circle centre-pivot irrigated farmland across Iraq to OpenStreetMap, o
 **Changesets stay compact** in the OSM history view: one per batch, at most about 7.5 × 9 km.
 
 ![Iraq Pivot Mapper changesets in the OSM history view](docs/images/karbala-changesets.jpg)
+
+**On a phone (Anbar).** The map fills the screen and the controls sit in a bar at the bottom. Finished batches upload automatically, and a green banner confirms each changeset.
+
+<table>
+<tr>
+<td width="33%"><img src="docs/images/phone-review-anbar.jpg" alt="Reviewing a candidate pivot in Anbar on a phone"></td>
+<td width="33%"><img src="docs/images/phone-upload-banner.jpg" alt="Green banner confirming an uploaded changeset"></td>
+<td width="33%"><img src="docs/images/phone-anbar-overview.jpg" alt="Anbar pivot belt south of the Euphrates: green dots uploaded, magenta still to review"></td>
+</tr>
+<tr>
+<td>Reviewing a candidate</td>
+<td>Upload confirmed</td>
+<td>Anbar south of the Euphrates: green is uploaded, magenta is still open</td>
+</tr>
+<tr>
+<td width="33%"><img src="docs/images/phone-existing-osm.jpg" alt="Pivots already in OSM outlined in cyan among new candidates"></td>
+<td width="33%"><img src="docs/images/phone-crop-overlay.jpg" alt="Candidate with the 2025-26 crop map overlay switched on"></td>
+<td></td>
+</tr>
+<tr>
+<td>Pivots already in OSM, outlined in cyan</td>
+<td>With the 2025–26 crop-map overlay on</td>
+<td></td>
+</tr>
+</table>
 
 **Overpass turbo check after Karbala:** 1,724 `irrigation=pivot` ways, all closed and circular, none overlapping.
 
