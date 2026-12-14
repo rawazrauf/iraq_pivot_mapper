@@ -3,6 +3,12 @@
 All notable changes to Iraq Pivot Mapper. Newest first. Dates are UTC.
 The tool's version shows in the panel header and in each changeset's `created_by` tag.
 
+## 0.7.1 · 2026-12-14
+
+### Fixed
+- **Next ▶ at the end of a finished batch** jumps to the next batch that still has undecided candidates, wrapping round to the start of the governorate. Before, it did nothing.
+- A batch whose remaining candidates all turn out to be already in OSM or not visible on EOX 2025 is passed over automatically.
+
 ## 0.7.0 · 2026-12-14
 
 ### Changed

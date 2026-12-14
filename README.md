@@ -44,12 +44,12 @@ Maps full-circle centre-pivot irrigated farmland across Iraq to OpenStreetMap, o
 <tr>
 <td width="33%"><img src="docs/images/phone-existing-osm.jpg" alt="Pivots already in OSM outlined in cyan among new candidates"></td>
 <td width="33%"><img src="docs/images/phone-crop-overlay.jpg" alt="Candidate with the 2025-26 crop map overlay switched on"></td>
-<td></td>
+<td width="33%"><img src="docs/images/phone-panel.jpg" alt="The panel open on a phone: login, governorate and Anbar progress"></td>
 </tr>
 <tr>
 <td>Pivots already in OSM, outlined in cyan</td>
 <td>With the 2025–26 crop-map overlay on</td>
-<td></td>
+<td>Panel open: login, governorate and progress</td>
 </tr>
 </table>
 

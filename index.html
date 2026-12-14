@@ -343,7 +343,7 @@ if (typeof module !== 'undefined') module.exports = IPM;
 
 <script>
 {
-const VERSION = '0.7.0';
+const VERSION = '0.7.1';
 const DEV = new URLSearchParams(location.search).has('dev');
 // Register an OAuth 2 app at openstreetmap.org/oauth2/applications (and on the dev server for ?dev):
 // redirect URI = this page's URL, scopes read_prefs + write_api, "confidential" unticked (PKCE).
@@ -481,7 +481,7 @@ async function loadGov(name) {
 }
 const isOpen = c => !D[c.id] || D[c.id].s === 'skipped';
 async function openBatch(i) {
-  bi = i; const b = B[bi]; osm = null; checks.clear();
+  bi = i; const b = B[bi]; osm = null; checks.clear(); b.hadOpen = b.list.some(c => !D[c.id]);
   const [w, s, e, n] = b.bbox;
   map.fitBounds([[w, s], [e, n]], { padding: 40, duration: 0 });
   ci = Math.max(0, b.list.findIndex(c => !D[c.id]));
@@ -552,6 +552,7 @@ async function scoreBatch(b) {
     if (c.vis < VIS.faint && !D[c.id]) { D[c.id] = { s: 'novis', why: `not visible on EOX 2025 (${Math.round(c.vis * 100)} % of the rim)` }; hid++; }
     if (cur() === c) show();
   }
+  if (b.hadOpen && b.list.every(c => D[c.id]) && !pending().length) { save(); drawAll(); refreshUI(); nextUnfinished(); return; }   // whole batch already in OSM
   save(); drawAll(); refreshUI();
   if (n) log(`EOX 2025 check: ${hid} of ${n} not visible, set aside`);
   if (cur() && D[cur().id] && D[cur().id].s === 'novis') next();
@@ -740,7 +741,15 @@ function batchHere() {                     // unfinished batch nearest the map c
 }
 $('#b-here').onclick = batchHere;
 $('#b-prev').onclick = () => { if (ci > 0) { ci--; show(); } };
-$('#b-next').onclick = () => { if (B[bi] && ci < B[bi].list.length - 1) { ci++; show(); } };
+function nextUnfinished() {               // first batch after this one (wrapping) with undecided candidates
+  for (let k = 1; k <= B.length; k++) { const i = (bi + k) % B.length; if (B[i].list.some(c => !D[c.id])) { openBatch(i); return true; } }
+  toast('✓ Every candidate in ' + esc(gov) + ' has a decision', 'ok', 6000); return false;
+}
+$('#b-next').onclick = () => {
+  if (!B[bi]) return;
+  if (ci < B[bi].list.length - 1) { ci++; show(); return; }
+  if (!B[bi].list.some(c => !D[c.id])) nextUnfinished();     // end of a finished batch: jump on
+};
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT' || e.metaKey || e.ctrlKey) return;
   const st = e.shiftKey ? 25 : 5, k = e.key.toLowerCase();
