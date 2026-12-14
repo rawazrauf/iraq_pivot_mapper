@@ -31,3 +31,28 @@ console.log('incomplete farmland relation', run(`<relation id="6" version="1"><m
 const ch = IPM.osmChange(123, [c], [{ area: tg.area }]);
 new DOMParser({ onError: (l, m) => { throw new Error(m); } }).parseFromString(ch, 'text/xml');
 console.log('osmChange nodes', (ch.match(/<node /g)||[]).length, 'ways', (ch.match(/<way /g)||[]).length, ch.includes('<modify><way id="1" version="3"'), ch.length);
+// ---- v0.4: fit, refit, replace outline ----
+const P = body => IPM.parseOSM(`<osm>${body}</osm>`, DOMParser);
+let q = xmlCircle(300); let k = IPM.check(c, P(q.nodes + wayXml(1, q.ids, { landuse: 'farmland' })));
+console.log('good untagged circle:', k.kind, Math.round(k.fit * 100) + '%');
+q = xmlCircle(240, 0, 60, 16); k = IPM.check(c, P(q.nodes + wayXml(2, q.ids, { landuse: 'farmland' })));
+console.log('smaller+offset untagged:', k.kind, Math.round(k.fit * 100) + '%', '|', k.why);
+q = xmlCircle(230, 0, 0, 16); k = IPM.check(c, P(q.nodes + wayXml(3, q.ids, { landuse: 'farmland', irrigation: 'pivot' })));
+console.log('too-small pivot-tagged:', k.kind, Math.round(k.fit * 100) + '%');
+q = xmlCircle(298); k = IPM.check(c, P(q.nodes + wayXml(4, q.ids, { landuse: 'farmland', irrigation: 'pivot' })));
+console.log('good pivot-tagged:', k.kind);
+// replace: clean way
+q = xmlCircle(240, 0, 60, 16); let o = P(q.nodes + wayXml(5, q.ids, { landuse: 'farmland' })); k = IPM.check(c, o);
+console.log('replaceCheck clean:', IPM.replaceCheck(k.area, o));
+const ch2 = IPM.osmChange(99, [], [], [{ c, area: k.area }], o);
+new DOMParser({ onError: (l, m) => { throw new Error(m); } }).parseFromString(ch2, 'text/xml');
+console.log('replace xml: new nodes', (ch2.match(/<create>.*<\/create>/)[0].match(/<node /g) || []).length,
+  '| way nds', (ch2.match(/<way id="5"[^]*?<\/way>/)[0].match(/<nd /g) || []).length,
+  '| deleted old', (ch2.match(/<delete if-unused="true">.*<\/delete>/)[0].match(/<node /g) || []).length,
+  '| tags', /irrigation" v="pivot"/.test(ch2) && /landuse" v="farmland"/.test(ch2));
+// shared node
+q = xmlCircle(240, 0, 60, 16); o = P(q.nodes + wayXml(6, q.ids, { landuse: 'farmland' }) + `<way id="7" version="1"><nd ref="${q.ids[0]}"/><nd ref="${q.ids[1]}"/><tag k="highway" v="track"/></way>`);
+k = IPM.check(c, o); console.log('shared node:', IPM.replaceCheck(k.area, o));
+// tagged node
+q = xmlCircle(240, 0, 60, 16); let nodesT = q.nodes.replace(`<node id="${q.ids[3]}" version="1" lat`, `<node id="${q.ids[3]}" version="1" lat`).replace(new RegExp(`(<node id="${q.ids[3]}"[^/]*)/>`), '$1><tag k="man_made" v="water_well"/></node>');
+o = P(nodesT + wayXml(8, q.ids, { landuse: 'farmland' })); k = IPM.check(c, o); console.log('tagged node:', IPM.replaceCheck(k.area, o));

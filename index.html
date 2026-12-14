@@ -25,7 +25,7 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-o
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .btn-ok{background:#1f3d27;border-color:#2e6b3a}.btn-bad{background:#4a1f1f;border-color:#7a2f2f}.btn-acc{background:var(--acc);border-color:var(--acc);color:#111;font-weight:600}
 .status{padding:8px 10px;border-radius:6px;background:#26292d;margin:8px 0;font-size:13px}
-.status.new{border-left:4px solid var(--new)}.status.tag{border-left:4px solid var(--ok)}.status.dup{border-left:4px solid var(--mute)}.status.flag{border-left:4px solid var(--warn)}
+.status.new{border-left:4px solid var(--new)}.status.tag{border-left:4px solid var(--ok)}.status.dup{border-left:4px solid var(--mute)}.status.flag{border-left:4px solid var(--warn)}.status.refit{border-left:4px solid #58a6ff}
 .bar{height:6px;background:#26292d;border-radius:3px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--acc);width:0}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12px;color:var(--mute)}.kv b{color:var(--ink);font-weight:500}
 kbd{font:11px ui-monospace,monospace;background:#26292d;border:1px solid var(--line);border-radius:4px;padding:1px 4px}
@@ -70,6 +70,7 @@ a{color:#79b8ff}
     </div>
     <div class="row" style="margin-top:6px">
       <button id="b-force" title="C" hidden>Create anyway</button>
+      <button id="b-regeo" class="btn-ok" title="G" hidden>Replace outline</button>
       <button id="b-undo" title="Z">Undo</button>
       <button id="b-prev" title="[">◀</button><button id="b-next" title="]">▶</button>
       <button id="b-pb" title="Previous batch">◀ Batch</button><button id="b-nb" title="Next batch">Batch ▶</button>
@@ -116,7 +117,8 @@ const IPM = (() => {
     maxPerBatch: 100,
     margin: 0.012,           // OSM fetch margin around a batch (deg) ≥ largest radius
     dupDist: 0.25, ratioMin: 0.8, ratioMax: 1.25,
-    roundness: 0.85, inside: 0.9, overlap: 0.1
+    roundness: 0.85, inside: 0.9, overlap: 0.1,
+    goodFit: 0.85            // overlap ÷ union of the existing outline and the new circle: below this, offer "replace outline"
   };
   // local metric frame around a point
   const frame = (lon0, lat0) => {
@@ -168,12 +170,12 @@ const IPM = (() => {
   const AREA_KEYS = ['landuse', 'natural', 'irrigation', 'leisure'];
   function parseOSM(xml, DOMParserImpl) {
     const doc = new DOMParserImpl().parseFromString(xml, 'text/xml');
-    const nodes = new Map(), ways = new Map(), rels = new Map(), pivNodes = [];
+    const nodes = new Map(), nodeMeta = new Map(), ways = new Map(), rels = new Map(), pivNodes = [];
     const tagsOf = el => { const t = {}; for (const k of el.getElementsByTagName('tag')) t[k.getAttribute('k')] = k.getAttribute('v'); return t; };
     for (const n of doc.getElementsByTagName('node')) {
       const id = n.getAttribute('id'), p = [+n.getAttribute('lon'), +n.getAttribute('lat')];
       nodes.set(id, p);
-      const t = tagsOf(n); if (t.irrigation === 'pivot') pivNodes.push({ id, p, tags: t });
+      const t = tagsOf(n); nodeMeta.set(id, { version: n.getAttribute('version'), tagged: Object.keys(t).length > 0 }); if (t.irrigation === 'pivot') pivNodes.push({ id, p, tags: t });
     }
     for (const w of doc.getElementsByTagName('way')) {
       ways.set(w.getAttribute('id'), { id: w.getAttribute('id'), version: w.getAttribute('version'),
@@ -197,7 +199,7 @@ const IPM = (() => {
       const o = ring('outer'), inn = ring('inner');
       areas.push({ type: 'relation', id: r.id, tags: r.tags, outer: o.rings, inner: inn.rings, incomplete: o.incomplete, el: r });
     }
-    return { areas, pivNodes, ways, rels, nodes };
+    return { areas, pivNodes, ways, rels, nodes, nodeMeta };
   }
   function assemble(ws, nodes) {     // chain member ways into closed rings
     let incomplete = false; const segs = [];
@@ -240,14 +242,26 @@ const IPM = (() => {
       const cover = hit / S.length;
       let A = 0, P = 0, cx = 0, cy = 0; for (const rg of outer) { const s = ringStats(rg); A += s.A; P += s.P; cx += s.cx * s.A; cy += s.cy * s.A; }
       cx /= A; cy /= A;
-      rows.push({ a, cover, dist: Math.hypot(cx, cy) / r, ratio: Math.sqrt(A / Math.PI) / r, round: 4 * Math.PI * A / (P * P), single: outer.length === 1 && !inner.length });
+      const inter = cover * Math.PI * r * r, fit = inter / (Math.PI * r * r + A - inter);   // overlap ÷ union
+      rows.push({ a, cover, fit, dist: Math.hypot(cx, cy) / r, ratio: Math.sqrt(A / Math.PI) / r, round: 4 * Math.PI * A / (P * P), single: outer.length === 1 && !inner.length });
     }
     const same = x => x.dist <= CFG.dupDist && x.ratio >= CFG.ratioMin && x.ratio <= CFG.ratioMax;
     const name = a => `${a.type} ${a.id} (${Object.entries(a.tags).filter(([k]) => AREA_KEYS.includes(k)).map(([k, v]) => k + '=' + v).join(', ')})`;
+    const pct = v => Math.round(v * 100) + ' %';
+    // the same field already drawn as one simple closed way (possibly badly): a candidate for "replace outline"
+    const field = rows.filter(x => x.single && x.a.type === 'way' && x.dist <= 0.5 && x.ratio >= 0.5 && x.ratio <= 1.5 && x.cover >= 0.3)
+                      .sort((p, q) => q.fit - p.fit)[0];
+    const others = rows.filter(x => x !== field && (Number.isNaN(x.cover) || x.cover >= CFG.overlap));
     let x = rows.find(x => x.a.tags.irrigation === 'pivot' && (x.cover >= 0.5 || same(x)));
-    if (x) return { kind: 'dup', why: `already mapped: ${name(x.a)}`, ref: [x.a.type, x.a.id] };
+    if (x) {
+      if (x === field && x.fit < CFG.goodFit && !others.length)
+        return { kind: 'refit', why: `already tagged as a pivot, but its outline fits only ${pct(x.fit)}: ${name(x.a)}`, ref: [x.a.type, x.a.id], area: x.a, fit: x.fit, pivot: true };
+      return { kind: 'dup', why: `already mapped: ${name(x.a)}`, ref: [x.a.type, x.a.id], fit: x.fit };
+    }
     x = rows.find(x => same(x) && x.round >= CFG.roundness && x.single);
-    if (x) return { kind: 'tag', why: `same circle exists without the pivot tag: ${name(x.a)}`, ref: [x.a.type, x.a.id], area: x.a };
+    if (x && x.fit >= CFG.goodFit) return { kind: 'tag', why: `same circle exists without the pivot tag (outline fits ${pct(x.fit)}): ${name(x.a)}`, ref: [x.a.type, x.a.id], area: x.a, fit: x.fit };
+    if (field && !others.length)
+      return { kind: 'refit', why: `same field is drawn, but its outline fits only ${pct(field.fit)}: ${name(field.a)}`, ref: [field.a.type, field.a.id], area: field.a, fit: field.fit };
     x = rows.find(x => Number.isNaN(x.cover));
     if (x) return { kind: 'flag', why: `large multipolygon nearby could not be read whole: ${name(x.a)}`, ref: [x.a.type, x.a.id] };
     x = rows.filter(x => x.cover >= CFG.inside).sort((p, q) => q.cover - p.cover)[0];
@@ -260,7 +274,16 @@ const IPM = (() => {
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
   const tagXml = t => Object.entries(t).map(([k, v]) => `<tag k="${esc(k)}" v="${esc(v)}"/>`).join('');
   const NEW_TAGS = { landuse: 'farmland', irrigation: 'pivot' };
-  function osmChange(cs, creates, tagEdits) {
+  // Can this way's outline be replaced safely? Old nodes must not be shared with another way or relation, nor tagged.
+  function replaceCheck(area, osm) {
+    const w = area.el, own = new Set(w.nds);
+    for (const o of osm.ways.values()) if (o.id !== w.id && o.nds.some(n => own.has(n))) return `shares nodes with way ${o.id}; fix it in iD`;
+    for (const r of osm.rels.values()) if (r.members.some(m => m.type === 'node' && own.has(m.ref))) return `a node is a member of relation ${r.id}; fix it in iD`;
+    for (const n of own) { const m = osm.nodeMeta && osm.nodeMeta.get(n); if (!m) return 'not all of its nodes were downloaded; fix it in iD'; if (m.tagged) return `node ${n} has tags; fix it in iD`; }
+    for (const r of osm.rels.values()) if (r.members.some(m => m.type === 'way' && m.ref === w.id)) return `the way is a member of relation ${r.id}; fix it in iD`;
+    return null;
+  }
+  function osmChange(cs, creates, tagEdits, replaces = [], osm = null) {
     let id = -1, c = '';
     for (const k of creates) {
       const ring = circle(k.lon, k.lat, k.r), ids = [];
@@ -274,10 +297,18 @@ const IPM = (() => {
       if (area.type === 'way') m += `<way id="${el.id}" version="${el.version}" changeset="${cs}">${el.nds.map(n => `<nd ref="${n}"/>`).join('')}${tagXml(t)}</way>`;
       else m += `<relation id="${el.id}" version="${el.version}" changeset="${cs}">${el.members.map(x => `<member type="${x.type}" ref="${x.ref}" role="${esc(x.role)}"/>`).join('')}${tagXml(t)}</relation>`;
     }
-    return `<osmChange version="0.6" generator="Iraq Pivot Mapper">${c ? `<create>${c}</create>` : ''}${m ? `<modify>${m}</modify>` : ''}</osmChange>`;
+    let d = '';
+    for (const { c: k, area } of replaces) {
+      const w = area.el, ring = circle(k.lon, k.lat, k.r), ids = [];
+      for (const [lon, lat] of ring) { ids.push(id); c += `<node id="${id--}" changeset="${cs}" lat="${lat}" lon="${lon}"/>`; }
+      const t = { ...w.tags, irrigation: 'pivot' }; if (!t.landuse) t.landuse = 'farmland';
+      m += `<way id="${w.id}" version="${w.version}" changeset="${cs}">${ids.map(i => `<nd ref="${i}"/>`).join('')}<nd ref="${ids[0]}"/>${tagXml(t)}</way>`;
+      for (const n of new Set(w.nds)) { const meta = osm.nodeMeta.get(n), [lon, lat] = osm.nodes.get(n); d += `<node id="${n}" version="${meta.version}" changeset="${cs}" lat="${lat}" lon="${lon}"/>`; }
+    }
+    return `<osmChange version="0.6" generator="Iraq Pivot Mapper">${c ? `<create>${c}</create>` : ''}${m ? `<modify>${m}</modify>` : ''}${d ? `<delete if-unused="true">${d}</delete>` : ''}</osmChange>`;
   }
   const changesetXml = tags => `<osm><changeset>${tagXml(tags)}</changeset></osm>`;
-  return { CFG, circle, batches, parseOSM, check, osmChange, changesetXml, frame };
+  return { CFG, circle, batches, parseOSM, check, osmChange, changesetXml, frame, replaceCheck };
 })();
 if (typeof module !== 'undefined') module.exports = IPM;
 </script>
@@ -285,7 +316,7 @@ if (typeof module !== 'undefined') module.exports = IPM;
 
 <script>
 {
-const VERSION = '0.3.0';
+const VERSION = '0.4.0';
 const DEV = new URLSearchParams(location.search).has('dev');
 // Register an OAuth 2 app at openstreetmap.org/oauth2/applications (and on the dev server for ?dev):
 // redirect URI = this page's URL, scopes read_prefs + write_api, "confidential" unticked (PKCE).
@@ -486,6 +517,8 @@ async function scoreBatch(b) {
   if (cur() && D[cur().id] && D[cur().id].s === 'novis') next();
 }
 // ---------- review ----------
+const ID_BG = 'custom:' + eox(2025).replace('{z}', '{zoom}');
+const idLink = (c, ref) => `${S.web}/edit?editor=id${ref && ref[0] !== 'node' ? `&${ref[0]}=${ref[1]}` : ''}#map=17/${c.lat.toFixed(5)}/${c.lon.toFixed(5)}&background=${encodeURIComponent(ID_BG)}`;
 const cur = () => B[bi] && B[bi].list[ci];
 async function show() {
   const c = cur(); if (!c) return;
@@ -503,24 +536,31 @@ async function show() {
   if (c.vis == null && eoxOK && !(d && d.s !== 'skipped')) eoxScore(c).then(v => { c.vis = v; if (cur() === c) show(); }).catch(() => {});
   const visTxt = c.vis == null ? (eoxOK ? 'EOX 2025: checking…' : 'EOX 2025: check it yourself')
     : c.vis >= VIS.visible ? 'EOX 2025: visible' : c.vis >= VIS.faint ? 'EOX 2025: faint — accept only if you can see the circle' : 'EOX 2025: not visible';
-  const label = { new: 'New circle', tag: 'Add tags to existing', dup: 'Duplicate — skipped', flag: 'Flagged' }[k.kind];
+  const label = { new: 'New circle', tag: 'Add tags to existing', refit: 'Existing outline is poor', dup: 'Duplicate — skipped', flag: 'Flagged' }[k.kind];
+  const canReplace = !!k.area && (k.kind === 'refit' || k.kind === 'tag');
+  const why = canReplace && osm ? IPM.replaceCheck(k.area, osm) : null;
   st.className = 'status ' + k.kind;
   st.innerHTML = `<b>${label}</b><br>${esc(k.why)}<br><span class="sub">${visTxt}${c.vis != null ? ' (' + Math.round(c.vis * 100) + ' % of rim)' : ''}</span>${d && d.s !== 'skipped' ? `<br><span class="sub">Decision: ${d.s}${d.cs ? ' in changeset ' + d.cs : ''}</span>` : ''}` +
-    (k.ref ? `<br><a href="${S.web}/${k.ref[0]}/${k.ref[1]}" target="_blank" rel="noopener">${k.ref[0]} ${k.ref[1]}</a>` : '');
+    (k.ref ? `<br><a href="${S.web}/${k.ref[0]}/${k.ref[1]}" target="_blank" rel="noopener">${k.ref[0]} ${k.ref[1]}</a>` : '') +
+    ` · <a href="${idLink(c, k.ref)}" target="_blank" rel="noopener">Open in iD</a>` +
+    (canReplace && why ? `<br><span class="sub">Replace outline not possible: ${esc(why)}</span>` : '') +
+    (k.kind === 'refit' && !why ? `<br><span class="sub">G replaces the old outline with this circle (keeps the way, its history and tags). Or skip and fix it in iD.</span>` : '');
   $('#b-force').hidden = k.kind !== 'flag';
+  $('#b-regeo').hidden = !canReplace || !!why;
   const locked = d && ['uploaded', 'tagged', 'dup'].includes(d.s);
   if (d && d.s === 'novis') st.innerHTML += '<br><span class="sub">Set aside: not visible on EOX 2025. Accept only if you can see the circle.</span>';
-  $('#b-acc').disabled = locked || k.kind === 'dup' || k.kind === 'flag'; $('#b-rej').disabled = locked;
+  $('#b-acc').disabled = locked || k.kind === 'dup' || k.kind === 'flag' || k.kind === 'refit'; $('#b-rej').disabled = locked;
   $('#b-acc').textContent = k.kind === 'tag' ? 'Add tags' : 'Accept';
 }
 const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-function decide(s, force) {
+function decide(s, force, regeo) {
   const c = cur(); if (!c) return;
   const k = checks.get(c.id); const d = D[c.id];
   if (d && ['uploaded', 'tagged', 'dup'].includes(d.s)) return next();
-  if (s === 'accepted' && k && (k.kind === 'dup' || (k.kind === 'flag' && !force))) return;
+  if (s === 'accepted' && !regeo && k && (k.kind === 'dup' || k.kind === 'refit' || (k.kind === 'flag' && !force))) return;
+  if (regeo && !(k && k.area && (k.kind === 'refit' || k.kind === 'tag') && osm && !IPM.replaceCheck(k.area, osm))) return;
   undoStack.push([c.id, D[c.id] ? { ...D[c.id] } : null, ci]);
-  D[c.id] = { s, lon: c.lon, lat: c.lat, r: c.r, kind: s === 'accepted' ? (k && k.kind === 'tag' ? 'tag' : 'new') : undefined, ref: k && k.ref, forced: !!force };
+  D[c.id] = { s, lon: c.lon, lat: c.lat, r: c.r, kind: s === 'accepted' ? (regeo ? 'regeo' : k && k.kind === 'tag' ? 'tag' : 'new') : undefined, ref: k && k.ref, forced: !!force };
   save(); drawAll(); next();
 }
 function next() {
@@ -565,18 +605,24 @@ async function upload() {
   const list = pending(); if (!list.length || !token) return;
   $('#b-up').disabled = true; log(`Re-checking ${list.length} against live OSM…`);
   await fetchOSM(B[bi]);                                   // fresh data just before upload
-  const creates = [], tags = [];
+  const creates = [], tags = [], regeos = [];
   for (const c of list) {
     const k = await checkOne(c);
     if (k.kind === 'dup') { D[c.id] = { s: 'dup', why: k.why, ref: k.ref }; log(`${c.id}: now a duplicate (${k.why}), dropped`); continue; }
+    if (D[c.id].kind === 'regeo') {
+      const bad = !k.area || !['refit', 'tag'].includes(k.kind) || k.ref[1] !== (D[c.id].ref || [])[1] ? 'the old outline changed' : IPM.replaceCheck(k.area, osm);
+      if (bad) { D[c.id] = { ...D[c.id], s: 'skipped' }; log(`${c.id}: outline not replaced (${bad}), back in the queue`); continue; }
+      regeos.push({ c, area: k.area }); continue;
+    }
+    if (k.kind === 'refit') { D[c.id] = { ...D[c.id], s: 'skipped' }; log(`${c.id}: an outline exists here now, back in the queue`); continue; }
     if (k.kind === 'flag' && !D[c.id].forced) { D[c.id] = { ...D[c.id], s: 'skipped' }; log(`${c.id}: changed since review (${k.why}), back in the queue`); continue; }
     if (k.kind === 'tag') tags.push({ c, area: k.area }); else creates.push(c);
   }
   save(); drawAll();
-  if (!creates.length && !tags.length) { refreshUI(); return; }
+  if (!creates.length && !tags.length && !regeos.length) { refreshUI(); return; }
   const tagsCS = {
     created_by: 'Iraq Pivot Mapper ' + VERSION,
-    comment: `Add centre-pivot irrigated farmland (full circles) in ${gov} Governorate, Iraq #IraqPivots`,
+    comment: `Add centre-pivot irrigated farmland (full circles) in ${gov} Governorate, Iraq` + (regeos.length ? '; redraw poorly fitting pivot outlines' : '') + ' #IraqPivots',
     hashtags: '#IraqPivots',
     source: 'EOX Sentinel-2 Cloudless 2025;Iraq Farms Health crop map 2025-26',
     'source:imagery': 'EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2025)',
@@ -589,14 +635,15 @@ async function upload() {
     let r = await api('changeset/create', { method: 'PUT', headers: { 'Content-Type': 'text/xml' }, body: IPM.changesetXml(tagsCS) });
     if (!r.ok) throw new Error('create ' + r.status + ' ' + await r.text());
     const cs = (await r.text()).trim();
-    r = await api(`changeset/${cs}/upload`, { method: 'POST', headers: { 'Content-Type': 'text/xml' }, body: IPM.osmChange(cs, creates, tags) });
+    r = await api(`changeset/${cs}/upload`, { method: 'POST', headers: { 'Content-Type': 'text/xml' }, body: IPM.osmChange(cs, creates, tags, regeos, osm) });
     const body = await r.text();
     await api(`changeset/${cs}/close`, { method: 'PUT' });
     if (!r.ok) throw new Error('upload ' + r.status + ' ' + body);
     for (const c of creates) D[c.id] = { ...D[c.id], s: 'uploaded', cs };
     for (const { c } of tags) D[c.id] = { ...D[c.id], s: 'tagged', cs };
+    for (const { c } of regeos) D[c.id] = { ...D[c.id], s: 'tagged', cs, replaced: true };
     save(); drawAll();
-    log(`Changeset ${cs}: ${creates.length} new circles, ${tags.length} tagged`);
+    log(`Changeset ${cs}: ${creates.length} new circles, ${tags.length} tagged, ${regeos.length} outlines replaced`);
     const nb = B.findIndex((b, i) => i > bi && b.list.some(isOpen));
     if (!B[bi].list.some(c => !D[c.id])) { if (nb >= 0) await openBatch(nb); else log('Governorate finished.'); }
     else refreshUI();
@@ -606,6 +653,7 @@ $('#b-up').onclick = upload;
 // ---------- controls ----------
 $('#b-acc').onclick = () => decide('accepted');
 $('#b-force').onclick = () => decide('accepted', true);
+$('#b-regeo').onclick = () => decide('accepted', false, true);
 $('#b-rej').onclick = () => decide('rejected');
 $('#b-skip').onclick = () => decide('skipped');
 $('#b-undo').onclick = undo;
@@ -617,7 +665,7 @@ document.addEventListener('keydown', e => {
   if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT' || e.metaKey || e.ctrlKey) return;
   const st = e.shiftKey ? 25 : 5, k = e.key.toLowerCase();
   const act = { a: () => decide('accepted'), enter: () => decide('accepted'), x: () => decide('rejected'), s: () => decide('skipped'),
-    c: () => decide('accepted', true), z: undo, u: upload, '[': () => $('#b-prev').click(), ']': () => $('#b-next').click(),
+    c: () => decide('accepted', true), g: () => decide('accepted', false, true), z: undo, u: upload, '[': () => $('#b-prev').click(), ']': () => $('#b-next').click(),
     arrowleft: () => nudge(-st, 0, 1), arrowright: () => nudge(st, 0, 1), arrowup: () => nudge(0, st, 1), arrowdown: () => nudge(0, -st, 1),
     '+': () => nudge(0, 0, 1.02), '=': () => nudge(0, 0, 1.02), '-': () => nudge(0, 0, 1 / 1.02) }[k];
   if (act) { e.preventDefault(); act(); }
