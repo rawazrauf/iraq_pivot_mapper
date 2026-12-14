@@ -57,6 +57,10 @@ Maps full-circle centre-pivot irrigated farmland across Iraq to OpenStreetMap, o
 
 ![Overpass turbo result for Karbala pivots](docs/images/karbala-overpass-turbo.jpg)
 
+**Overpass turbo check after Anbar** (14 Dec 2026): 3,369 `irrigation=pivot` ways along the Euphrates, from Al-Qa'im to the Karbala border, all closed and circular. The 3 duplicate pairs it found, all from mapping in May 2026, were then removed, leaving 3,366.
+
+![Overpass turbo result for Anbar pivots](docs/images/anbar-overpass-turbo.jpg)
+
 ## Mapping rules
 
 - **Full circles only.** Semi-circles, three-quarter circles and other partial pivots are not mapped.
