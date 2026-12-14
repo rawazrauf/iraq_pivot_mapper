@@ -136,4 +136,5 @@ The tool's version shows in the panel header and in each changeset's `created_by
 | 2026-12-13 | First uploads (Karbala), using v0.2.x |
 | 2026-12-14 | **Karbala done:** 1,724 `irrigation=pivot` ways in OSM, checked with Overpass (all closed and circular, none overlapping). 427 candidates that don't show on EOX 2025 are left for EOX 2026. |
 | 2026-12-14 | OSM diary entry published: <https://www.openstreetmap.org/user/Rawaz/diary/409817> |
-| 2026-12-14 | Anbar mapping started |
+| 2026-12-14 | Anbar mapping started (iPad, then iPhone) |
+| 2026-12-14 | **Anbar done:** every one of the 3,756 candidates has a decision. Overpass check: 3,369 `irrigation=pivot` ways, all closed and circular. 3 duplicate pairs from mapping in May 2026 were removed, leaving 3,366. Tool changesets: 356, at most 28 circles each, with boxes up to 8.0 × 9.3 km. 132 candidates that don't show on EOX 2025 are left for EOX 2026. |
