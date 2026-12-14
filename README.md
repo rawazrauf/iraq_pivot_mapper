@@ -12,7 +12,7 @@ Maps full-circle centre-pivot irrigated farmland across Iraq to OpenStreetMap, o
 |---|---:|---|---|
 | Karbala | 2,122 | 13 Dec 2026 | done 14 Dec 2026: 1,724 pivots in OSM. 427 not visible on EOX 2025 were left for EOX 2026 |
 | Anbar | 3,756 | 14 Dec 2026 | done 14 Dec 2026: 3,366 pivots in OSM after removing 3 older duplicates. 132 not visible on EOX 2025 were left for EOX 2026 |
-| Najaf | 1,629 | 14 Dec 2026 | in progress |
+| Najaf | 1,629 | 14 Dec 2026 | done 14 Dec 2026: 951 pivots in OSM. 361 not visible on EOX 2025 were left for EOX 2026 |
 | The other 16 | — | not yet | — |
 
 ## Screenshots
@@ -61,6 +61,10 @@ Maps full-circle centre-pivot irrigated farmland across Iraq to OpenStreetMap, o
 **Overpass turbo check after Anbar** (14 Dec 2026): 3,369 `irrigation=pivot` ways along the Euphrates, from Al-Qa'im to the Karbala border, all closed and circular. The 3 duplicate pairs it found, all from mapping in May 2026, were then removed, leaving 3,366.
 
 ![Overpass turbo result for Anbar pivots](docs/images/anbar-overpass-turbo.jpg)
+
+**Overpass turbo check after Najaf** (14 Dec 2026): 951 `irrigation=pivot` ways, all with 32 nodes, closed and circular, none overlapping.
+
+![Overpass turbo result for Najaf pivots](docs/images/najaf-overpass-turbo.jpg)
 
 ## Mapping rules
 
