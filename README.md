@@ -51,7 +51,7 @@ Maps full-circle centre-pivot irrigated farmland across Iraq to OpenStreetMap, o
 1. Open the tool and log in to OSM.
 2. Choose a governorate. The tool opens the first unfinished batch and checks it against OSM.
 3. Decide each candidate. The tool skips duplicates and anything not visible on EOX 2025. Flagged candidates need **C** to create them anyway.
-4. Press **U** to upload the batch as one changeset. The tool re-checks against live OSM first, then moves to the next batch.
+4. When you finish a batch, it is **uploaded automatically** as one changeset, after a re-check against live OSM, and the next batch opens. A green banner confirms each upload and links to the changeset. A red one means it failed, and your circles are kept. **U** uploads a batch early. **Upload all waiting** sends any accepted circles left in other batches, one changeset per batch.
 
 Progress is saved in your browser for each server and governorate. **Export progress** backs it up or moves it to another browser.
 

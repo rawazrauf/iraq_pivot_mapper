@@ -33,6 +33,9 @@ kbd{font:11px ui-monospace,monospace;background:#26292d;border:1px solid var(--l
 #log{font-size:12px;color:var(--mute);max-height:140px;overflow:auto;white-space:pre-wrap}
 .toggle{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--ink);margin:0}
 a{color:#79b8ff}
+#toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);z-index:50;max-width:min(92vw,520px);padding:10px 14px;border-radius:8px;font-size:15px;line-height:1.35;box-shadow:0 4px 18px #0008;display:none;text-align:center}
+#toast.show{display:block}#toast.ok{background:#1f6f3a;color:#fff}#toast.busy{background:#2b3440;color:#fff}#toast.err{background:#8e2a2a;color:#fff}
+#toast a{color:#fff;text-decoration:underline}
 #mbar{display:none}
 @media(max-width:760px){
   #app{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto auto;height:100dvh}
@@ -95,6 +98,7 @@ a{color:#79b8ff}
     <div class="row" style="justify-content:space-between">
       <span>Batch changeset: <b id="k-pend">0</b> to upload</span>
       <button id="b-up" class="btn-acc" disabled title="U">Upload batch</button>
+      <button id="b-upall" title="Upload every batch that has accepted circles, one changeset each" hidden>Upload all waiting</button>
     </div>
     <div class="sub" id="k-box" style="margin-top:4px"></div>
   </section>
@@ -120,6 +124,7 @@ a{color:#79b8ff}
   </section>
 </aside>
 <div id="map"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 <div id="mbar">
   <div class="st" id="m-st">Choose a governorate in the panel.</div>
   <div class="r r3"><button id="m-rej" class="btn-bad">Reject</button><button id="m-skip">Skip</button><button id="m-acc" class="btn-ok">Accept</button></div>
@@ -338,7 +343,7 @@ if (typeof module !== 'undefined') module.exports = IPM;
 
 <script>
 {
-const VERSION = '0.6.3';
+const VERSION = '0.7.0';
 const DEV = new URLSearchParams(location.search).has('dev');
 // Register an OAuth 2 app at openstreetmap.org/oauth2/applications (and on the dev server for ?dev):
 // redirect URI = this page's URL, scopes read_prefs + write_api, "confidential" unticked (PKCE).
@@ -604,9 +609,10 @@ function next() {
   for (let j = ci + 1; j < L.length; j++) if (!D[L[j].id]) { ci = j; refreshUI(); return show(); }
   for (let j = 0; j < L.length; j++) if (!D[L[j].id]) { ci = j; refreshUI(); return show(); }
   refreshUI();
-  const nb = B.findIndex((b, i) => i > bi && b.list.some(c => !D[c.id])) ;
+  if (pending().length && token) { upload(); return; }        // batch finished: upload it, then the next batch opens
+  if (pending().length) toast(`Batch ${bi + 1} done: ${pending().length} accepted, <b>not uploaded</b> — log in to upload`, 'err', 6000);
+  const nb = B.findIndex((b, i) => i > bi && b.list.some(c => !D[c.id]));
   const nb2 = nb >= 0 ? nb : B.findIndex(b => b.list.some(c => !D[c.id]));
-  if (pending().length) log(`Batch ${bi + 1} reviewed: ${pending().length} accepted waiting to upload (come back with ◀ Batch, or it reopens first next time)`);
   if (nb2 >= 0 && nb2 !== bi) openBatch(nb2); else log('No unreviewed candidates left in this governorate.');
 }
 function undo() {
@@ -634,6 +640,7 @@ function refreshUI() {
   $('#k-box').textContent = (elsewhere.length ? `Accepted circles also waiting in batch ${elsewhere.join(', ')}. ` : '') + `Changeset area ≈ ${((e - w) * 111 * Math.cos(n * Math.PI / 180)).toFixed(1)} × ${((n - s) * 111).toFixed(1)} km`;
   $('#b-up').disabled = !token || !p.length;
   $('#b-up').textContent = token ? 'Upload batch' : 'Log in to upload';
+  { const w = waitingAll(); $('#b-upall').hidden = !token || w <= p.length; $('#b-upall').textContent = `Upload all waiting (${w})`; }
   syncBar();
 }
 function drawAll() {
@@ -641,9 +648,21 @@ function drawAll() {
     properties: { s: D[c.id] ? D[c.id].s : (checks.get(c.id) || {}).kind || 'open' }, geometry: { type: 'Point', coordinates: [c.lon, c.lat] } })) });
 }
 // ---------- upload ----------
-async function upload() {
-  const list = pending(); if (!list.length || !token) return;
+let toastT = 0;
+function toast(html, kind, ms = 0) {
+  const t = $('#toast'); t.innerHTML = html; t.className = 'show ' + kind;
+  clearTimeout(toastT); if (ms) toastT = setTimeout(() => t.className = '', ms);
+}
+const waitingAll = () => cands.filter(c => D[c.id] && D[c.id].s === 'accepted').length;
+let uploading = false;
+async function upload(opt = {}) {
+  const list = pending(); if (!list.length || !token || uploading) return false;
+  uploading = true;
   $('#b-up').disabled = true; log(`Re-checking ${list.length} against live OSM…`);
+  toast(`Uploading batch ${bi + 1}: ${list.length} circle${list.length > 1 ? 's' : ''}…`, 'busy');
+  try { return await uploadInner(list, opt); } finally { uploading = false; refreshUI(); }
+}
+async function uploadInner(list, opt) {
   await fetchOSM(B[bi]);                                   // fresh data just before upload
   const creates = [], tags = [], regeos = [];
   for (const c of list) {
@@ -659,7 +678,7 @@ async function upload() {
     if (k.kind === 'tag') tags.push({ c, area: k.area }); else creates.push(c);
   }
   save(); drawAll();
-  if (!creates.length && !tags.length && !regeos.length) { refreshUI(); return; }
+  if (!creates.length && !tags.length && !regeos.length) { toast('Nothing left to upload in this batch (all were already in OSM or changed).', 'ok', 5000); refreshUI(); return true; }
   const tagsCS = {
     created_by: 'Iraq Pivot Mapper ' + VERSION,
     comment: `Add centre-pivot irrigated farmland (full circles) in ${gov} Governorate, Iraq` + (regeos.length ? '; redraw poorly fitting pivot outlines' : '') + ' #IraqPivots',
@@ -684,12 +703,24 @@ async function upload() {
     for (const { c } of regeos) D[c.id] = { ...D[c.id], s: 'tagged', cs, replaced: true };
     save(); drawAll();
     log(`Changeset ${cs}: ${creates.length} new circles, ${tags.length} tagged, ${regeos.length} outlines replaced`);
-    const nb = B.findIndex((b, i) => i > bi && b.list.some(isOpen));
+    const parts = [creates.length && `${creates.length} new`, tags.length && `${tags.length} tagged`, regeos.length && `${regeos.length} redrawn`].filter(Boolean).join(', ');
+    toast(`✓ Uploaded ${parts} · <a href="${S.web}/changeset/${cs}" target="_blank" rel="noopener">changeset ${cs}</a>`, 'ok', 6000);
+    if (opt.stay) return true;
+    const nb = B.findIndex((b, i) => i > bi && b.list.some(c => !D[c.id]));
     if (!B[bi].list.some(c => !D[c.id])) { if (nb >= 0) await openBatch(nb); else log('Governorate finished.'); }
     else refreshUI();
-  } catch (err) { log('Upload failed: ' + err.message); refreshUI(); }
+    return true;
+  } catch (err) { log('Upload failed: ' + err.message); toast('✗ Upload failed: ' + esc(err.message.slice(0, 160)) + '<br>Your circles are kept; tap Upload to retry.', 'err'); refreshUI(); return false; }
 }
-$('#b-up').onclick = upload;
+async function uploadAllWaiting() {        // every batch with accepted circles, one changeset each
+  if (!token) return login();
+  const todo = B.map((b, i) => b.list.some(c => D[c.id] && D[c.id].s === 'accepted') ? i : -1).filter(i => i >= 0);
+  for (const i of todo) { await openBatch(i); if (!(await upload({ stay: true }))) return; }
+  const nb = B.findIndex(b => b.list.some(c => !D[c.id])); if (nb >= 0) await openBatch(nb);
+  if (todo.length > 1) toast(`✓ All waiting circles uploaded in ${todo.length} changesets`, 'ok', 6000);
+}
+$('#b-up').onclick = () => upload();
+$('#b-upall').onclick = uploadAllWaiting;
 // ---------- controls ----------
 $('#b-acc').onclick = () => decide('accepted');
 $('#b-force').onclick = () => decide('accepted', true);
@@ -714,7 +745,7 @@ document.addEventListener('keydown', e => {
   if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT' || e.metaKey || e.ctrlKey) return;
   const st = e.shiftKey ? 25 : 5, k = e.key.toLowerCase();
   const act = { a: () => decide('accepted'), enter: () => decide('accepted'), x: () => decide('rejected'), s: () => decide('skipped'),
-    b: batchHere, c: () => decide('accepted', true), g: () => decide('accepted', false, true), z: undo, u: upload, '[': () => $('#b-prev').click(), ']': () => $('#b-next').click(),
+    b: batchHere, c: () => decide('accepted', true), g: () => decide('accepted', false, true), z: undo, u: () => upload(), '[': () => $('#b-prev').click(), ']': () => $('#b-next').click(),
     arrowleft: () => nudge(-st, 0, 1), arrowright: () => nudge(st, 0, 1), arrowup: () => nudge(0, st, 1), arrowdown: () => nudge(0, -st, 1),
     '+': () => nudge(0, 0, 1.02), '=': () => nudge(0, 0, 1.02), '-': () => nudge(0, 0, 1 / 1.02) }[k];
   if (act) { e.preventDefault(); act(); }
@@ -724,17 +755,18 @@ function syncBar() {
   const c = cur(), k = c && checks.get(c.id), d = c && D[c.id];
   const label = !c ? 'Choose a governorate in the panel.' + (token ? '' : `<br><span style="color:var(--warn)">${esc($('#who').textContent)}</span>`) :
     `<b>${esc(c.id)}</b> · ${k ? { new: 'New circle', tag: 'Add tags', refit: 'Poor outline', dup: 'Duplicate', flag: 'Flagged' }[k.kind] : '…'}` +
-    `${d && d.s !== 'skipped' ? ' · ' + esc(d.s) : ''}${token ? '' : `<br><span style="color:var(--warn)">${esc($('#who').textContent)}</span>`}<br><span class="sub">${c.vis == null ? 'EOX: checking' : 'EOX: ' + Math.round(c.vis * 100) + ' % of rim'} · score ${c.score} · batch ${bi + 1}/${B.length} · ${$('#k-pend').textContent} to upload</span>`;
+    `${d && d.s !== 'skipped' ? ' · ' + esc(d.s) : ''}${token ? '' : `<br><span style="color:var(--warn)">${esc($('#who').textContent)}</span>`}<br><span class="sub">${c.vis == null ? 'EOX: checking' : 'EOX: ' + Math.round(c.vis * 100) + ' % of rim'} · score ${c.score} · batch ${bi + 1}/${B.length}</span>`;
   $('#m-st').innerHTML = label;
   $('#m-acc').disabled = $('#b-acc').disabled; $('#m-acc').textContent = $('#b-acc').textContent;
   $('#m-rej').disabled = $('#b-rej').disabled;
   const alt = !$('#b-regeo').hidden ? $('#b-regeo') : !$('#b-force').hidden ? $('#b-force') : null;
   $('#m-alt').hidden = !alt; if (alt) $('#m-alt').textContent = alt.textContent;
-  $('#m-up').disabled = token ? $('#b-up').disabled : false; $('#m-up').textContent = token ? `Upload (${$('#k-pend').textContent})` : 'Log in to OSM';
+  const w = waitingAll();
+  $('#m-up').disabled = token ? (!w || uploading) : false; $('#m-up').textContent = token ? (uploading ? 'Uploading…' : `Upload (${w} waiting)`) : 'Log in to OSM';
 }
 const tap = (id, f) => $(id).onclick = f;
 tap('#m-acc', () => $('#b-acc').click()); tap('#m-rej', () => $('#b-rej').click()); tap('#m-skip', () => $('#b-skip').click());
-tap('#m-undo', () => $('#b-undo').click()); tap('#m-up', () => token ? $('#b-up').click() : login());
+tap('#m-undo', () => $('#b-undo').click()); tap('#m-up', () => token ? uploadAllWaiting() : login());
 tap('#m-alt', () => (!$('#b-regeo').hidden ? $('#b-regeo') : $('#b-force')).click());
 tap('#m-prev', () => $('#b-prev').click()); tap('#m-next', () => $('#b-next').click());
 tap('#m-l', () => nudge(-5, 0, 1)); tap('#m-r', () => nudge(5, 0, 1)); tap('#m-u', () => nudge(0, 5, 1)); tap('#m-d', () => nudge(0, -5, 1));
