@@ -3,6 +3,11 @@
 All notable changes to Iraq Pivot Mapper. Newest first. Dates are UTC.
 The tool's version shows in the panel header and in each changeset's `created_by` tag.
 
+## 0.7.2 · 2026-12-14
+
+### Fixed
+- When no new candidates are left, **Next ▶** brings back the candidates you skipped, with a banner saying how many. Before, it said "every candidate has a decision" even though skipped ones still counted as not done (Najaf: 1,412 / 1,629 done with 217 skipped).
+
 ## 0.7.1 · 2026-12-14
 
 ### Fixed

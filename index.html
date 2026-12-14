@@ -343,7 +343,7 @@ if (typeof module !== 'undefined') module.exports = IPM;
 
 <script>
 {
-const VERSION = '0.7.1';
+const VERSION = '0.7.2';
 const DEV = new URLSearchParams(location.search).has('dev');
 // Register an OAuth 2 app at openstreetmap.org/oauth2/applications (and on the dev server for ?dev):
 // redirect URI = this page's URL, scopes read_prefs + write_api, "confidential" unticked (PKCE).
@@ -741,9 +741,16 @@ function batchHere() {                     // unfinished batch nearest the map c
 }
 $('#b-here').onclick = batchHere;
 $('#b-prev').onclick = () => { if (ci > 0) { ci--; show(); } };
-function nextUnfinished() {               // first batch after this one (wrapping) with undecided candidates
+function nextUnfinished() {               // next batch (wrapping) with undecided candidates; then the skipped ones
   for (let k = 1; k <= B.length; k++) { const i = (bi + k) % B.length; if (B[i].list.some(c => !D[c.id])) { openBatch(i); return true; } }
-  toast('✓ Every candidate in ' + esc(gov) + ' has a decision', 'ok', 6000); return false;
+  const skipped = cands.filter(c => D[c.id] && D[c.id].s === 'skipped');
+  if (skipped.length) {
+    for (const c of skipped) delete D[c.id];            // bring skipped candidates back for a second look
+    save(); drawAll(); refreshUI();
+    toast(`No new candidates left. Showing the ${skipped.length} you skipped.`, 'busy', 6000);
+    const i = B.findIndex(b => b.list.some(c => !D[c.id])); if (i >= 0) { openBatch(i); return true; }
+  }
+  toast('✓ Every candidate in ' + esc(gov) + ' is done', 'ok', 6000); return false;
 }
 $('#b-next').onclick = () => {
   if (!B[bi]) return;
