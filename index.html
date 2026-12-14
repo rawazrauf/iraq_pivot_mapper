@@ -55,7 +55,7 @@ a{color:#79b8ff}
 <aside id="side">
   <header>
     <h1>Iraq Pivot Mapper</h1>
-    <div class="sub">Full-circle centre-pivot farmland → OpenStreetMap · <span id="srv"></span></div>
+    <div class="sub">Full-circle centre-pivot farmland → OpenStreetMap · <span id="srv"></span> · v<span id="ver"></span></div>
   </header>
   <section>
     <div class="row" style="justify-content:space-between">
@@ -338,7 +338,7 @@ if (typeof module !== 'undefined') module.exports = IPM;
 
 <script>
 {
-const VERSION = '0.6.2';
+const VERSION = '0.6.3';
 const DEV = new URLSearchParams(location.search).has('dev');
 // Register an OAuth 2 app at openstreetmap.org/oauth2/applications (and on the dev server for ?dev):
 // redirect URI = this page's URL, scopes read_prefs + write_api, "confidential" unticked (PKCE).
@@ -352,7 +352,7 @@ const CROP_BASE = 'https://data.iraqfarmshealth.com/crops/2026/';
 const $ = s => document.querySelector(s);
 const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 const log = m => { const el = $('#log'); el.textContent = new Date().toLocaleTimeString() + '  ' + m + '\n' + el.textContent; };
-$('#srv').textContent = DEV ? 'DEV server' : 'live OSM';
+$('#srv').textContent = DEV ? 'DEV server' : 'live OSM'; $('#ver').textContent = VERSION;
 
 // ---------- state ----------
 let token = ls.get('ipm:token:' + (DEV ? 'dev' : 'live'), null);
@@ -438,8 +438,21 @@ if (S.client.startsWith('PASTE_')) { $('#login').disabled = true; $('#who').text
 $('#login').onclick = () => { if (token) { token = null; ls.set('ipm:token:' + (DEV ? 'dev' : 'live'), null); $('#who').textContent = 'Not logged in'; $('#login').textContent = 'Log in to OSM'; refreshUI(); } else login(); };
 
 // ---------- governorates ----------
-async function init() {
+const loginDone = (async () => {
+  if (new URLSearchParams(location.search).has('code')) $('#who').textContent = 'Finishing OSM login…';
   try { await finishLogin(); } catch (e) { $('#who').textContent = 'Login failed: ' + e.message; log('Login failed: ' + e.message); }
+})();
+// a login finished in another tab: pick it up here too
+const TOKEN_KEY = 'ipm:token:' + (DEV ? 'dev' : 'live');
+async function adoptToken() {
+  const t = ls.get(TOKEN_KEY, null);
+  if (t && t !== token) { token = t; try { await whoami(); } catch {} refreshUI(); syncBar(); }
+}
+window.addEventListener('storage', e => { if (e.key === TOKEN_KEY) adoptToken(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) adoptToken(); });
+window.addEventListener('pageshow', adoptToken);
+async function init() {
+  await loginDone;
   try { await whoami(); } catch (e) { $('#who').textContent = 'Could not reach OSM to check the login: ' + e.message; log('Could not reach OSM to check the login: ' + e.message); }
   const idx = await (await fetch('candidates/index.json', { cache: 'no-cache' })).json();
   $('#gov').innerHTML = '<option value="">Choose a governorate…</option>' + idx.map(g =>
