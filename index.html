@@ -74,6 +74,7 @@ a{color:#79b8ff}
       <button id="b-undo" title="Z">Undo</button>
       <button id="b-prev" title="[">◀</button><button id="b-next" title="]">▶</button>
       <button id="b-pb" title="Previous batch">◀ Batch</button><button id="b-nb" title="Next batch">Batch ▶</button>
+      <button id="b-here" title="B: open the unfinished batch nearest the map centre">Batch here</button>
     </div>
   </section>
   <section>
@@ -316,7 +317,7 @@ if (typeof module !== 'undefined') module.exports = IPM;
 
 <script>
 {
-const VERSION = '0.5.0';
+const VERSION = '0.5.1';
 const DEV = new URLSearchParams(location.search).has('dev');
 // Register an OAuth 2 app at openstreetmap.org/oauth2/applications (and on the dev server for ?dev):
 // redirect URI = this page's URL, scopes read_prefs + write_api, "confidential" unticked (PKCE).
@@ -659,13 +660,22 @@ $('#b-skip').onclick = () => decide('skipped');
 $('#b-undo').onclick = undo;
 $('#b-pb').onclick = () => { if (bi > 0) openBatch(bi - 1); };
 $('#b-nb').onclick = () => { if (bi < B.length - 1) openBatch(bi + 1); };
+function batchHere() {                     // unfinished batch nearest the map centre (pan there, then press B)
+  const m = map.getCenter(), k = Math.cos(m.lat * Math.PI / 180);
+  let best = -1, bd = Infinity;
+  B.forEach((b, i) => { if (!b.list.some(c => !D[c.id] || D[c.id].s === 'skipped')) return;
+    const x = (b.bbox[0] + b.bbox[2]) / 2, y = (b.bbox[1] + b.bbox[3]) / 2, d = ((x - m.lng) * k) ** 2 + (y - m.lat) ** 2;
+    if (d < bd) { bd = d; best = i; } });
+  if (best >= 0 && best !== bi) openBatch(best);
+}
+$('#b-here').onclick = batchHere;
 $('#b-prev').onclick = () => { if (ci > 0) { ci--; show(); } };
 $('#b-next').onclick = () => { if (B[bi] && ci < B[bi].list.length - 1) { ci++; show(); } };
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT' || e.metaKey || e.ctrlKey) return;
   const st = e.shiftKey ? 25 : 5, k = e.key.toLowerCase();
   const act = { a: () => decide('accepted'), enter: () => decide('accepted'), x: () => decide('rejected'), s: () => decide('skipped'),
-    c: () => decide('accepted', true), g: () => decide('accepted', false, true), z: undo, u: upload, '[': () => $('#b-prev').click(), ']': () => $('#b-next').click(),
+    b: batchHere, c: () => decide('accepted', true), g: () => decide('accepted', false, true), z: undo, u: upload, '[': () => $('#b-prev').click(), ']': () => $('#b-next').click(),
     arrowleft: () => nudge(-st, 0, 1), arrowright: () => nudge(st, 0, 1), arrowup: () => nudge(0, st, 1), arrowdown: () => nudge(0, -st, 1),
     '+': () => nudge(0, 0, 1.02), '=': () => nudge(0, 0, 1.02), '-': () => nudge(0, 0, 1 / 1.02) }[k];
   if (act) { e.preventDefault(); act(); }

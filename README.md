@@ -11,7 +11,8 @@ Maps full-circle centre-pivot irrigated farmland across Iraq to OpenStreetMap, o
 | Governorate | Candidates | Detected | Mapped |
 |---|---:|---|---|
 | Karbala | 2,122 | 13 Dec 2026 | done 14 Dec 2026: 1,724 pivots in OSM. 427 not visible on EOX 2025 were left for EOX 2026 |
-| The other 18 | — | not yet | — |
+| Anbar | 3,756 | 14 Dec 2026 | in progress |
+| The other 17 | — | not yet | — |
 
 ## Screenshots
 
@@ -69,6 +70,7 @@ To test against the OSM dev server, open the tool with [`?dev`](https://rawazrau
 | `+` / `−` | Change the radius by 2 % |
 | `Z` | Undo |
 | `[` / `]` | Previous / next candidate |
+| `B` | Open the unfinished batch nearest the map centre (pan there first) |
 | `U` | Upload the batch |
 
 ### What the duplicate check does
@@ -135,7 +137,7 @@ python3 tools/ipm_detect.py iraq_crops_10m.tif boundaries.geojson Karbala out.ge
    - the disk is ≥ 92 % filled
    - the radius is between 100 and 900 m
 
-Karbala takes about 13 seconds on two CPU cores. The large western and southern governorates (Anbar, Muthanna, Najaf) will be processed in chunks.
+Karbala takes about 13 seconds on two CPU cores. Large governorates are processed in 6,000 × 6,000-pixel tiles with an overlap wider than any pivot. Each candidate belongs to the tile its centre falls in, so none are counted twice. Anbar (72 tiles) takes about 75 seconds.
 
 The output goes into `candidates/<Governorate>.json` (`fields`: `id, lon, lat, r_m, score`) and is listed in `candidates/index.json`. The governorate dropdown reads that list, and governorates without a file show as "not detected yet".
 
