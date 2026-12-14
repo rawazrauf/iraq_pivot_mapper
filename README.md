@@ -11,7 +11,7 @@ Maps full-circle centre-pivot irrigated farmland across Iraq to OpenStreetMap, o
 | Governorate | Candidates | Detected | Mapped |
 |---|---:|---|---|
 | Karbala | 2,122 | 13 Dec 2026 | done 14 Dec 2026: 1,724 pivots in OSM. 427 not visible on EOX 2025 were left for EOX 2026 |
-| Anbar | 3,756 | 14 Dec 2026 | in progress (most of the 357 batches reviewed) |
+| Anbar | 3,756 | 14 Dec 2026 | in progress |
 | The other 17 | — | not yet | — |
 
 ## Screenshots
