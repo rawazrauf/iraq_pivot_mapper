@@ -160,6 +160,10 @@ The output goes into `candidates/<Governorate>.json` (`fields`: `id, lon, lat, r
 | `tools/ipm_detect.py` | The detector |
 | `tools/test_core.js` | Tests for batching, the duplicate check and the changeset XML. Extract the `CORE` block of `index.html` to `tools/core.js` before running them. |
 
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md) for each version from 0.1.0 on, and for mapping milestones.
+
 ## Licence
 
 The code is MIT (see `LICENSE`). The candidate data comes from the Iraq Farms Health crop map (CC BY 4.0).

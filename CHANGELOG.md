@@ -1,0 +1,133 @@
+# Changelog
+
+All notable changes to Iraq Pivot Mapper. Newest first. Dates are UTC.
+The tool's version shows in the panel header and in each changeset's `created_by` tag.
+
+## 0.7.0 · 2026-12-14
+
+### Changed
+- **Finished batches upload automatically.** When the last candidate of a batch is decided, the batch is re-checked against live OSM, uploaded as one changeset, and the next batch opens.
+- The upload button counts **every accepted circle waiting in the governorate**, not just the batch on screen. On a phone it reads "Upload (n waiting)".
+
+### Added
+- An **upload banner**: "Uploading…", then a green "✓ Uploaded … · changeset …" with a link to the changeset, or a red failure message. On failure, the accepted circles are kept.
+- **Upload all waiting**: uploads every batch that has accepted circles, one changeset per batch.
+
+### Fixed
+- In v0.6.2 the counter dropped to 0 when a batch changed, so it looked as if circles had been uploaded when they were still waiting. 242 circles waiting this way in Anbar were uploaded with **Upload all waiting** (45 changesets).
+
+## 0.6.3 · 2026-12-14
+
+### Fixed
+- **OSM login on iPhone Safari.** The login now starts as soon as the page loads (it no longer waits for the map), and a login completed in one tab is picked up by every other open tab of the tool.
+
+### Added
+- The version number shows in the panel header.
+
+## 0.6.2 · 2026-12-14
+
+### Fixed
+- A fully reviewed batch no longer blocks review: the tool moves on to the next unreviewed batch even when accepted circles are waiting. (This introduced the counter problem fixed in 0.7.0.)
+
+### Added
+- On a phone, the bottom bar shows the login status, and its orange button becomes **Log in to OSM** when logged out.
+- Clearer login errors: "OSM did not accept the login" and "Could not reach OSM".
+
+## 0.6.1 · 2026-12-14
+
+### Fixed
+- The login handshake (PKCE verifier and state) is kept in `localStorage`, so it survives Safari returning from OSM in another tab.
+
+## 0.6.0 · 2026-12-14
+
+### Added
+- **Phone layout.** The map fills the screen, and a fixed bottom bar holds Reject / Skip / Accept, Undo, Upload, move (← ↑ ↓ →), size (− +), Prev / Next and **Panel**, which opens login, the governorate list and batch controls. Desktop and iPad layouts are unchanged.
+
+## 0.5.1 · 2026-12-14
+
+### Added
+- **Anbar candidates:** 3,756 full circles.
+- **Batch here (B):** opens the unfinished batch nearest the map centre.
+- **Tiled detection** for large governorates: 6,000 × 6,000-pixel tiles with an overlap wider than any pivot, and each candidate kept only by the tile its centre falls in. Re-running Karbala gave 2,121 candidates against the original 2,122.
+
+## 0.5.0 · 2026-12-14
+
+### Changed
+- **Batches are capped at 30 circles** (was 100). At 33 elements per circle that's about 990 elements per changeset, under the 1,000 created elements at which OSMCha flags a changeset as a "possible import".
+
+## 0.4.0 · 2026-12-14
+
+### Added
+- A **fit score** on each card: the overlap of the existing outline and the new circle divided by their combined area.
+- **"Existing outline is poor"**: the same field already drawn as one simple way with a fit under 85 %, whether it's pivot-tagged or not. Accept is disabled, so no duplicate gets drawn on top.
+- **Replace outline (G).** The tool keeps the way's ID, history and tags, gives it the new circle, adds `irrigation=pivot` (and `landuse=farmland` if there's no landuse), and deletes the old nodes with `if-unused`. It refuses, and sends you to iD, if an old node is shared with another way, belongs to a relation or carries tags, or if the way is a relation member. Changeset comments mention redrawn outlines.
+- An **Open in iD** link on every card, with EOX 2025 set as the custom background.
+
+### Changed
+- A pivot-tagged area is skipped as a duplicate only when it fits well (85 % or more). One that's 15 % larger or smaller now appears as a poor outline.
+
+## 0.3.0 · 2026-12-13
+
+### Changed
+- **Circles use iD's circularise vertex count** (iD 2.40 and later): segments of about 4 m, kept between 12 and 32 vertices. Every pivot-sized circle gets 32 nodes, which shows as 33 references because the closed way repeats its first node. 0.1–0.2 used 20 nodes.
+
+## 0.2.3 · 2026-12-13
+
+### Changed
+- **EOX is credited first in every changeset:** `source=EOX Sentinel-2 Cloudless 2025;Iraq Farms Health crop map 2025-26` and `imagery_used=EOX Sentinel-2 Cloudless 2025`.
+
+### Added
+- `source:imagery` with EOX's full attribution: "EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2025)".
+
+## 0.2.2 · 2026-12-13
+
+### Fixed
+- A failed login no longer stops the page loading.
+
+## 0.2.1 · 2026-12-13
+
+### Added
+- **◀ Batch / Batch ▶** navigation.
+- On load, the tool reopens the batch that still has accepted circles.
+- The panel says when accepted circles are waiting in another batch.
+- OSM login errors are shown on screen.
+
+## 0.2.0 · 2026-12-13
+
+### Changed
+- **A pivot must show on both sources.** It's mapped only if the circle appears on the Iraq Farms Health 2025–26 crop map *and* on EOX Sentinel-2 Cloudless 2025, so anyone can check it against imagery they can open. This replaced the first rule, under which the crop map alone decided.
+
+### Added
+- An **EOX 2025 visibility check** in the browser. It reads the EOX zoom-14 tiles and compares bands just inside and just outside the circle in 72 directions. Under 35 % of the rim is "not visible" (set aside automatically), 35–60 % is "faint", 60 % and over is "visible".
+- A `note` changeset tag stating the both-sources rule.
+
+## 0.1.0 · 2026-12-13
+
+### Added
+- **Review tool** (`index.html`, a single page with no backend, published on GitHub Pages):
+  - governorate dropdown;
+  - EOX 2025 and 2024 imagery, an optional crop-map overlay, and existing OSM areas;
+  - keyboard review (accept, reject, skip, undo, move, resize);
+  - progress saved in the browser, with export and import;
+  - OSM OAuth 2 login with PKCE, using a public client and no secret.
+- **Duplicate check against live OSM:** one `/api/0.6/map` call per batch, and again just before upload.
+  - Pivots already mapped are skipped automatically.
+  - An existing round area without the pivot tag gets the tag added.
+  - Circles inside or overlapping other landuse are flagged; **C** creates one anyway.
+- **Spatial batches:** one changeset each, at most about 7.5 × 9 km and 100 circles.
+- **Changeset tags:** `#IraqPivots`, `source`, `imagery_used`, `source:crop_map`, `created_by`, `host`.
+- **Detector** (`tools/ipm_detect.py`): full circles on the 2025–26 crop map.
+  - Candidates come from a crop mask (excluding "no crop") with distance-transform seeds and watershed splitting of touching pivots.
+  - A circle is fitted to 72 edge rays per candidate.
+  - Semi-circles and other partial pivots are rejected by a short-ray test and a gap test.
+- **Karbala candidates:** 2,122.
+- README and MIT licence.
+
+## Mapping progress
+
+| Date | Milestone |
+|---|---|
+| 2026-12-13 | First uploads (Karbala), using v0.2.x |
+| 2026-12-14 | **Karbala done:** 1,724 `irrigation=pivot` ways in OSM, checked with Overpass (all closed and circular, none overlapping). 427 candidates that don't show on EOX 2025 are left for EOX 2026. |
+| 2026-12-14 | OSM diary entry published: <https://www.openstreetmap.org/user/Rawaz/diary/409817> |
+| 2026-12-14 | Anbar mapping started |
