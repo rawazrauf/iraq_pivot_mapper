@@ -155,3 +155,4 @@ The tool's version shows in the panel header and in each changeset's `created_by
 | 2026-12-15 | Wasit (11) and Maysan (5) candidates published, completing the south. |
 | 2026-12-15 | **Wasit done: 0 pivots.** None of the 11 candidates shows a pivot on EOX 2025. Blurry fields like WAS-00009 can still score as "visible" on the EOX rim check, so that check only screens out the obvious cases; the final call is made by eye. |
 | 2026-12-15 | **Maysan done:** 1 `irrigation=pivot` way (MAY-00003, way 1594558134, 32 nodes, changeset 193317640), east of the Buzurgan oil field. The other 4 were rejected, including MAY-00005 inside the `natural=water` marsh area (way 24792484). **All of southern Iraq is now done:** Karbala, Anbar, Najaf, Muthanna, Basra, Babil, Qadisiyah, Dhi Qar, Wasit and Maysan. |
+| 2026-12-15 | Salah ad-Din candidates published: 2,617, the first governorate north of Anbar. |
