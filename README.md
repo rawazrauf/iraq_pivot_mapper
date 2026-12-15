@@ -25,7 +25,7 @@ Maps full-circle centre-pivot irrigated farmland across Iraq to OpenStreetMap, o
 | Diyala | 30 | 15 Dec 2026 | done 15 Dec 2026: 13 pivots in OSM, in two groups: east of Al-Adhaim and west of Mandali |
 | Kirkuk | 9 | 15 Dec 2026 | done 15 Dec 2026: 5 pivots in OSM (3 new, 2 from May 2026 near Altun Kupri) |
 | Erbil | 6 | 15 Dec 2026 | done 15 Dec 2026: 1 pivot in OSM (ERB-00001, south-east of Erbil city) |
-| Sulaymaniyah | 5 | 15 Dec 2026 | — |
+| Sulaymaniyah | 5 | 15 Dec 2026 | done 15 Dec 2026: 0 pivots. All 5 candidates rejected (eroded hill country and rainfed plots, no pivots) |
 | Baghdad | 2 | 15 Dec 2026 | — |
 | Duhok | 0 | 15 Dec 2026 | — (no candidates) |
 | Halabja | 0 | 15 Dec 2026 | — (no candidates) |
