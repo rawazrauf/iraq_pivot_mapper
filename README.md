@@ -19,7 +19,7 @@ Maps full-circle centre-pivot irrigated farmland across Iraq to OpenStreetMap, o
 | Qadisiyah | 53 | 15 Dec 2026 | done 15 Dec 2026: 21 pivots in OSM (18 from its candidates, 3 near the Najaf border from the Najaf list) |
 | Dhi Qar | 3 | 15 Dec 2026 | done 15 Dec 2026: 0 pivots. All 3 candidates rejected (orchards, plots and blobs, no pivots) |
 | Wasit | 11 | 15 Dec 2026 | done 15 Dec 2026: 0 pivots. All 11 candidates rejected (no pivot visible on EOX 2025) |
-| Maysan | 5 | 15 Dec 2026 | — |
+| Maysan | 5 | 15 Dec 2026 | done 15 Dec 2026: 1 pivot in OSM (MAY-00003, east of the Buzurgan oil field) |
 | The other 9 | — | not yet | — |
 
 ## Screenshots
@@ -84,6 +84,10 @@ Maps full-circle centre-pivot irrigated farmland across Iraq to OpenStreetMap, o
 **Overpass turbo check after Qadisiyah** (15 Dec 2026): 21 `irrigation=pivot` ways, all 32 nodes, no overlaps. Three of them (NAJ-01489, NAJ-01491, NAJ-01518) came from the Najaf candidate list, because geoBoundaries puts them in Najaf while OSM's boundary puts them in Qadisiyah.
 
 ![Overpass turbo result for Qadisiyah pivots](docs/images/qadisiyah-overpass-turbo.jpg)
+
+**Overpass turbo check after Maysan** (15 Dec 2026): 1 `irrigation=pivot` way (MAY-00003, 32 nodes, about 318 m radius). This completes the south.
+
+![Overpass turbo result for Maysan pivots](docs/images/maysan-overpass-turbo.jpg)
 
 ## Mapping rules
 
