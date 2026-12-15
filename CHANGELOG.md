@@ -148,3 +148,4 @@ The tool's version shows in the panel header and in each changeset's `created_by
 | 2026-12-14 | Muthanna candidates published: 1,097 full circles (25 tiles, 36 s) |
 | 2026-12-15 | **Muthanna done:** Overpass check found 764 `irrigation=pivot` ways, all closed and circular, with no overlaps (760 with 32 nodes). 117 changesets, at most 24 circles each, with boxes up to 7.6 × 8.6 km. 764 of the 1,097 candidates are covered. The rest are rejected or don't show on EOX 2025. |
 | 2026-12-15 | Basra candidates published: only 2. Under 2 % of Basra carries a 2025–26 crop on the crop map, and the crop map stops at 29.54°N, south of which there's no data. The detector now skips tiles that fall outside the crop map. |
+| 2026-12-15 | **Basra done:** 1 `irrigation=pivot` way (BAS-00002, 32 nodes, changeset 193316250). A second, patchy barley circle near 30.527°N 46.913°E shows on both sources but was missed by the detector, and is left for manual mapping. |

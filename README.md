@@ -14,7 +14,7 @@ Maps full-circle centre-pivot irrigated farmland across Iraq to OpenStreetMap, o
 | Anbar | 3,756 | 14 Dec 2026 | done 14 Dec 2026: 3,366 pivots in OSM after removing 3 older duplicates. 132 not visible on EOX 2025 were left for EOX 2026 |
 | Najaf | 1,629 | 14 Dec 2026 | done 14 Dec 2026: 951 pivots in OSM. 361 not visible on EOX 2025 were left for EOX 2026 |
 | Muthanna | 1,097 | 14 Dec 2026 | done 15 Dec 2026: 764 pivots in OSM |
-| Basra | 2 | 15 Dec 2026 | in progress (only 2 full circles with a 2025–26 crop; the crop map ends at 29.54°N) |
+| Basra | 2 | 15 Dec 2026 | done 15 Dec 2026: 1 pivot in OSM. Basra has almost no winter-crop pivots on the crop map |
 | The other 14 | — | not yet | — |
 
 ## Screenshots
@@ -71,6 +71,10 @@ Maps full-circle centre-pivot irrigated farmland across Iraq to OpenStreetMap, o
 **Overpass turbo check after Muthanna** (15 Dec 2026): 764 `irrigation=pivot` ways, all closed and circular, none overlapping.
 
 ![Overpass turbo result for Muthanna pivots](docs/images/muthanna-overpass-turbo.jpg)
+
+**Overpass turbo check after Basra** (15 Dec 2026): 1 `irrigation=pivot` way (BAS-00002, west of Zubair district).
+
+![Overpass turbo result for Basra pivots](docs/images/basra-overpass-turbo.jpg)
 
 ## Mapping rules
 
