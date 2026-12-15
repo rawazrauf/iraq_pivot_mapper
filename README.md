@@ -24,7 +24,7 @@ Maps full-circle centre-pivot irrigated farmland across Iraq to OpenStreetMap, o
 | Nineveh | 32 | 15 Dec 2026 | done 15 Dec 2026: 12 pivots in OSM, all south of Sinjar |
 | Diyala | 30 | 15 Dec 2026 | done 15 Dec 2026: 13 pivots in OSM, in two groups: east of Al-Adhaim and west of Mandali |
 | Kirkuk | 9 | 15 Dec 2026 | done 15 Dec 2026: 5 pivots in OSM (3 new, 2 from May 2026 near Altun Kupri) |
-| Erbil | 6 | 15 Dec 2026 | — |
+| Erbil | 6 | 15 Dec 2026 | done 15 Dec 2026: 1 pivot in OSM (ERB-00001, south-east of Erbil city) |
 | Sulaymaniyah | 5 | 15 Dec 2026 | — |
 | Baghdad | 2 | 15 Dec 2026 | — |
 | Duhok | 0 | 15 Dec 2026 | — (no candidates) |
@@ -44,11 +44,12 @@ Area of the mapped pivots in Iraqi donums (1 donum = 2,500 m²), measured from e
 | Diyala | 13 | 1,523 | 381 | 117 |
 | Qadisiyah | 21 | 1,943 | 486 | 93 |
 | Kirkuk | 5 | 299 | 75 | 60 |
+| Erbil | 1 | 18 | 5 | 18 |
 | Nineveh | 12 | 1,011 | 253 | 84 |
 | Maysan | 1 | 126 | 31 | 126 |
 | Basra | 1 | 80 | 20 | 80 |
 | Babil, Dhi Qar, Wasit | 0 | 0 | 0 | — |
-| **Total** | **9,459** | **768,708** | **192,178** | **81** |
+| **Total** | **9,460** | **768,726** | **192,183** | **81** |
 
 The Basra figure comes from the candidate's radius rather than an export. Areas are the mapped 32-node outlines, so they run about 0.6 % below a true circle of the same radius.
 
@@ -134,6 +135,10 @@ The Basra figure comes from the candidate's radius rather than an export. Areas 
 **Overpass turbo check after Kirkuk** (15 Dec 2026): 5 `irrigation=pivot` ways, no overlaps. 3 are new, with 32 nodes each. The other 2 near Altun Kupri were mapped in May 2026 and have about 40 nodes.
 
 ![Overpass turbo result for Kirkuk pivots](docs/images/kirkuk-overpass-turbo.jpg)
+
+**Overpass turbo check after Erbil** (15 Dec 2026): 1 `irrigation=pivot` way, a small pivot of about 120 m radius with 32 nodes.
+
+![Overpass turbo result for Erbil pivots](docs/images/erbil-overpass-turbo.jpg)
 
 ## Mapping rules
 
