@@ -8,6 +8,8 @@ Maps full-circle centre-pivot irrigated farmland across Iraq to OpenStreetMap, o
 
 ## Status
 
+**First pass complete (15 Dec 2026):** all 19 governorates have been reviewed. 9,460 pivots are in OSM, covering 768,726 donums.
+
 | Governorate | Candidates | Detected | Mapped |
 |---|---:|---|---|
 | Karbala | 2,122 | 13 Dec 2026 | done 14 Dec 2026: 1,724 pivots in OSM. 427 not visible on EOX 2025 were left for EOX 2026 |
@@ -26,9 +28,9 @@ Maps full-circle centre-pivot irrigated farmland across Iraq to OpenStreetMap, o
 | Kirkuk | 9 | 15 Dec 2026 | done 15 Dec 2026: 5 pivots in OSM (3 new, 2 from May 2026 near Altun Kupri) |
 | Erbil | 6 | 15 Dec 2026 | done 15 Dec 2026: 1 pivot in OSM (ERB-00001, south-east of Erbil city) |
 | Sulaymaniyah | 5 | 15 Dec 2026 | done 15 Dec 2026: 0 pivots. All 5 candidates rejected (eroded hill country and rainfed plots, no pivots) |
-| Baghdad | 2 | 15 Dec 2026 | — |
-| Duhok | 0 | 15 Dec 2026 | — (no candidates) |
-| Halabja | 0 | 15 Dec 2026 | — (no candidates) |
+| Baghdad | 2 | 15 Dec 2026 | done 15 Dec 2026: 0 pivots. Both candidates rejected (orchards and plots, no pivots) |
+| Duhok | 0 | 15 Dec 2026 | done 15 Dec 2026: 0 pivots (no candidates) |
+| Halabja | 0 | 15 Dec 2026 | done 15 Dec 2026: 0 pivots (no candidates) |
 
 ### Area mapped
 
