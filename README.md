@@ -23,6 +23,24 @@ Maps full-circle centre-pivot irrigated farmland across Iraq to OpenStreetMap, o
 | Salah ad-Din | 2,617 | 15 Dec 2026 | in progress |
 | The other 8 | — | not yet | — |
 
+### Area mapped
+
+Area of the mapped pivots in Iraqi donums (1 donum = 2,500 m²), measured from each governorate's Overpass export on an equal-area projection.
+
+| Governorate | Pivots | Area (donums) | Area (ha) | Average per pivot (donums) |
+|---|---:|---:|---:|---:|
+| Anbar | 3,366 | 283,864 | 70,966 | 84 |
+| Karbala | 1,724 | 150,814 | 37,703 | 87 |
+| Najaf | 951 | 88,112 | 22,028 | 93 |
+| Muthanna | 764 | 78,717 | 19,679 | 103 |
+| Qadisiyah | 21 | 1,943 | 486 | 93 |
+| Maysan | 1 | 126 | 31 | 126 |
+| Basra | 1 | 80 | 20 | 80 |
+| Babil, Dhi Qar, Wasit | 0 | 0 | 0 | — |
+| **Total** | **6,828** | **603,656** | **150,914** | **88** |
+
+The Basra figure comes from the candidate's radius rather than an export. Areas are the mapped 32-node outlines, so they run about 0.6 % below a true circle of the same radius.
+
 ## Screenshots
 
 **Karbala in the tool**, near the end of review. Green dots are uploaded circles, grey ones are not visible on EOX 2025, and magenta ones are still open. The crop-map overlay is switched on.
