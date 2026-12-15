@@ -21,7 +21,7 @@ Maps full-circle centre-pivot irrigated farmland across Iraq to OpenStreetMap, o
 | Wasit | 11 | 15 Dec 2026 | done 15 Dec 2026: 0 pivots. All 11 candidates rejected (no pivot visible on EOX 2025) |
 | Maysan | 5 | 15 Dec 2026 | done 15 Dec 2026: 1 pivot in OSM (MAY-00003, east of the Buzurgan oil field) |
 | Salah ad-Din | 2,617 | 15 Dec 2026 | in progress |
-| Nineveh | 32 | 15 Dec 2026 | — |
+| Nineveh | 32 | 15 Dec 2026 | done 15 Dec 2026: 12 pivots in OSM, all south of Sinjar |
 | Diyala | 30 | 15 Dec 2026 | — |
 | Kirkuk | 9 | 15 Dec 2026 | — |
 | Erbil | 6 | 15 Dec 2026 | — |
@@ -41,10 +41,11 @@ Area of the mapped pivots in Iraqi donums (1 donum = 2,500 m²), measured from e
 | Najaf | 951 | 88,112 | 22,028 | 93 |
 | Muthanna | 764 | 78,717 | 19,679 | 103 |
 | Qadisiyah | 21 | 1,943 | 486 | 93 |
+| Nineveh | 12 | 1,011 | 253 | 84 |
 | Maysan | 1 | 126 | 31 | 126 |
 | Basra | 1 | 80 | 20 | 80 |
 | Babil, Dhi Qar, Wasit | 0 | 0 | 0 | — |
-| **Total** | **6,828** | **603,656** | **150,914** | **88** |
+| **Total** | **6,840** | **604,667** | **151,167** | **88** |
 
 The Basra figure comes from the candidate's radius rather than an export. Areas are the mapped 32-node outlines, so they run about 0.6 % below a true circle of the same radius.
 
@@ -114,6 +115,10 @@ The Basra figure comes from the candidate's radius rather than an export. Areas 
 **Overpass turbo check after Maysan** (15 Dec 2026): 1 `irrigation=pivot` way (MAY-00003, 32 nodes, about 318 m radius). This completes the south.
 
 ![Overpass turbo result for Maysan pivots](docs/images/maysan-overpass-turbo.jpg)
+
+**Overpass turbo check after Nineveh** (15 Dec 2026): 12 `irrigation=pivot` ways, all 32 nodes, no overlaps, 8 changesets of at most 3 circles. They are grouped in the desert south of Sinjar.
+
+![Overpass turbo result for Nineveh pivots](docs/images/nineveh-overpass-turbo.jpg)
 
 ## Mapping rules
 
