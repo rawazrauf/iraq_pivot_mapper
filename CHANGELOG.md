@@ -146,3 +146,4 @@ The tool's version shows in the panel header and in each changeset's `created_by
 | 2026-12-14 | Najaf candidates published: 1,629 full circles (25 tiles, 28 s) |
 | 2026-12-14 | **Najaf done:** Overpass check found 951 `irrigation=pivot` ways, all created with the tool (32 nodes, closed, circular), with no overlaps. 119 changesets, at most 23 circles each, with boxes up to 7.9 × 9.2 km. 950 of the 1,629 candidates are covered. 361 that don't show on EOX 2025 are left for EOX 2026, and the rest were rejected. |
 | 2026-12-14 | Muthanna candidates published: 1,097 full circles (25 tiles, 36 s) |
+| 2026-12-15 | **Muthanna done:** Overpass check found 764 `irrigation=pivot` ways, all closed and circular, with no overlaps (760 with 32 nodes). 117 changesets, at most 24 circles each, with boxes up to 7.6 × 8.6 km. 764 of the 1,097 candidates are covered. The rest are rejected or don't show on EOX 2025. |
