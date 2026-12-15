@@ -8,7 +8,7 @@ Maps full-circle centre-pivot irrigated farmland across Iraq to OpenStreetMap, o
 
 ## Status
 
-**First pass complete (15 Dec 2026):** all 19 governorates have been reviewed. 9,460 pivots are in OSM, covering 768,726 donums.
+**First pass complete (15 Dec 2026):** all 19 governorates have been reviewed. The frozen release `pivots-2026-first-pass` holds 9,580 pivots covering 777,349 donums (194,337 ha).
 
 | Governorate | Candidates | Detected | Mapped |
 |---|---:|---|---|
@@ -34,26 +34,26 @@ Maps full-circle centre-pivot irrigated farmland across Iraq to OpenStreetMap, o
 
 ### Area mapped
 
-Area of the mapped pivots in Iraqi donums (1 donum = 2,500 m²), measured from each governorate's Overpass export on an equal-area projection.
+These figures come from the frozen release [`pivots-2026-first-pass`](releases/pivots-2026-first-pass/): every `irrigation=pivot` way in Iraq at 2026-12-15T18:23:36Z, with geodesic areas. 1 Iraqi donum = 2,500 m². They include pivots added after each governorate's own Overpass check and the few by other mappers, so some counts differ slightly from the status table.
 
-| Governorate | Pivots | Area (donums) | Area (ha) | Average per pivot (donums) |
+| Governorate | Pivots | Donums | Hectares | Average (donums) |
 |---|---:|---:|---:|---:|
-| Anbar | 3,366 | 283,864 | 70,966 | 84 |
-| Salah ad-Din | 2,601 | 162,219 | 40,555 | 62 |
-| Karbala | 1,724 | 150,814 | 37,703 | 87 |
-| Najaf | 951 | 88,112 | 22,028 | 93 |
+| Anbar | 3,474 | 291,417 | 72,854 | 84 |
+| Salah ad-Din | 2,600 | 162,138 | 40,535 | 62 |
+| Karbala | 1,730 | 151,291 | 37,823 | 88 |
+| Najaf | 955 | 88,571 | 22,143 | 93 |
 | Muthanna | 764 | 78,717 | 19,679 | 103 |
+| Qadisiyah | 21 | 1,943 | 486 | 92 |
 | Diyala | 13 | 1,523 | 381 | 117 |
-| Qadisiyah | 21 | 1,943 | 486 | 93 |
+| Nineveh | 15 | 1,226 | 306 | 82 |
 | Kirkuk | 5 | 299 | 75 | 60 |
-| Erbil | 1 | 18 | 5 | 18 |
-| Nineveh | 12 | 1,011 | 253 | 84 |
 | Maysan | 1 | 126 | 31 | 126 |
 | Basra | 1 | 80 | 20 | 80 |
-| Babil, Dhi Qar, Wasit | 0 | 0 | 0 | — |
-| **Total** | **9,460** | **768,726** | **192,183** | **81** |
+| Erbil | 1 | 18 | 5 | 18 |
+| Babil, Baghdad, Dhi Qar, Duhok, Halabja, Sulaymaniyah, Wasit | 0 | 0 | 0 | — |
+| **Total** | **9,580** | **777,349** | **194,337** | **81** |
 
-The Basra figure comes from the candidate's radius rather than an export. Areas are the mapped 32-node outlines, so they run about 0.6 % below a true circle of the same radius.
+Areas are the mapped 32-node outlines, about 0.6 % smaller than a true circle of the same radius.
 
 ### Frozen releases
 

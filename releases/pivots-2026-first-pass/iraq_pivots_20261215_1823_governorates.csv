@@ -1,0 +1,14 @@
+governorate,iso3166_2,pivots,area_ha,donums,mean_donums
+Al-Anbar Governorate,IQ-AN,3474,72854,291417,83.9
+Saladin Governorate,IQ-SD,2600,40535,162138,62.4
+Karbala Governorate,IQ-KA,1730,37823,151291,87.5
+Al-Najaf Governorate,IQ-NA,955,22143,88571,92.7
+Muthanna Governorate,IQ-MU,764,19679,78717,103.0
+Al-Qadisiyah Governorate,IQ-QA,21,486,1943,92.5
+Diyala Governorate,IQ-DI,13,381,1523,117.1
+Nineveh Governorate,IQ-NI,15,306,1226,81.7
+Kirkuk Governorate,IQ-KI,5,75,299,59.7
+Maysan Governorate,IQ-MA,1,31,126,125.9
+Basra Governorate,IQ-BA,1,20,80,80.5
+Erbil Governorate,IQ-AR,1,5,18,18.4
+Total,IQ,9580,194337,777349,81.1

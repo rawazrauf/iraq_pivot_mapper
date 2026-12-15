@@ -172,3 +172,4 @@ The tool's version shows in the panel header and in each changeset's `created_by
 | 2026-12-15 | **Baghdad done: 0 pivots.** Both candidates were orchards and plots, such as BAG-00001. Duhok and Halabja had no candidates. |
 | 2026-12-15 | **First pass complete:** all 19 governorates reviewed. 9,460 `irrigation=pivot` ways are in OSM, covering 768,726 donums (about 192,000 ha). |
 | 2026-12-15 | Frozen releases: `releases/README.md`, `tools/ipm_release.py` (one Overpass export → GeoPackage, GeoJSON, CSV, table by governorate, checksums) and `tools/ipm_compare.py` (OSM today against a release → missing and changed ways, the changesets behind them, and an `.osc` to re-create deleted ways). |
+| 2026-12-15 | **Release `pivots-2026-first-pass`:** OSM snapshot at 2026-12-15T18:23:36Z, 9,580 pivots, 777,349 donums (194,337 ha). It contains no duplicates and no unclosed ways. In `releases/pivots-2026-first-pass/`, with SHA-256 checksums. |

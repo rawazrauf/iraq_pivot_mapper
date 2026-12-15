@@ -1,0 +1,69 @@
+{
+ "snapshot_osm_base": "2026-12-15T18:23:36Z",
+ "ways": 9580,
+ "donums": 777349,
+ "area_ha": 194337,
+ "governorates": {
+  "Al-Anbar Governorate": {
+   "pivots": 3474,
+   "donums": 291417
+  },
+  "Saladin Governorate": {
+   "pivots": 2600,
+   "donums": 162138
+  },
+  "Karbala Governorate": {
+   "pivots": 1730,
+   "donums": 151291
+  },
+  "Kirkuk Governorate": {
+   "pivots": 5,
+   "donums": 299
+  },
+  "Muthanna Governorate": {
+   "pivots": 764,
+   "donums": 78717
+  },
+  "Al-Najaf Governorate": {
+   "pivots": 955,
+   "donums": 88571
+  },
+  "Al-Qadisiyah Governorate": {
+   "pivots": 21,
+   "donums": 1943
+  },
+  "Basra Governorate": {
+   "pivots": 1,
+   "donums": 80
+  },
+  "Maysan Governorate": {
+   "pivots": 1,
+   "donums": 126
+  },
+  "Nineveh Governorate": {
+   "pivots": 15,
+   "donums": 1226
+  },
+  "Diyala Governorate": {
+   "pivots": 13,
+   "donums": 1523
+  },
+  "Erbil Governorate": {
+   "pivots": 1,
+   "donums": 18
+  }
+ },
+ "not_closed": [],
+ "unassigned": [],
+ "on_borders": 75,
+ "border_rule": "centroid in BOUNDARIES.geojson",
+ "query": "releases/README.md",
+ "licence": "ODbL 1.0, © OpenStreetMap contributors",
+ "files": {
+  "iraq_pivots_20261215_1823.gpkg": 8474624,
+  "iraq_pivots_20261215_1823.geojson": 13715002,
+  "iraq_pivots_20261215_1823.csv": 1659023,
+  "iraq_pivots_20261215_1823_governorates.csv": 634,
+  "iraq_pivots_20261215_1823_overpass.json.zip": 3469694
+ }
+}

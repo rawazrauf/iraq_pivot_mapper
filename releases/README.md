@@ -7,7 +7,7 @@ OpenStreetMap changes every minute. Each release here is a fixed snapshot of eve
 
 | Release | Snapshot (`osm_base`, UTC) | Pivots | Donums | Folder |
 |---|---|---:|---:|---|
-| `pivots-2026-first-pass` | *to be filled* | | | [`pivots-2026-first-pass/`](pivots-2026-first-pass/) |
+| `pivots-2026-first-pass` | 2026-12-15T18:23:36Z | 9,580 | 777,349 | [`pivots-2026-first-pass/`](pivots-2026-first-pass/) |
 
 ## What a release contains
 
@@ -26,7 +26,8 @@ The fields in the GeoPackage, GeoJSON and CSV are:
 | Field | Meaning |
 |---|---|
 | `osm_id`, `osm_version`, `changeset`, `timestamp`, `user` | The way's ID and its state at the snapshot |
-| `governorate`, `iso3166_2` | The OSM governorate (admin_level 4) the way lies in. A way on a border goes to the first governorate returned. |
+| `governorate`, `iso3166_2` | The OSM governorate (admin_level 4) the way lies in. A way that touches two goes to the one whose geoBoundaries ADM1 polygon holds its centroid. |
+| `governorates_all` | Every OSM governorate the way touches, separated by `;` |
 | `landuse`, `irrigation` | Always `farmland` and `pivot` for this project's ways. Older ways by other mappers may differ. |
 | `other_tags` | Any other tags on the way, as JSON. For example, some older ways have `crop=wheat`. |
 | `nodes` | Distinct nodes in the outline. The tool draws 32, as iD's circularise does. |
@@ -53,12 +54,14 @@ Areas are the mapped 32-node outlines, about 0.6 % smaller than a true circle of
    out meta geom;
    ```
 
+   `boundaries.geojson` is the geoBoundaries ADM1 file from the Iraq Farms Health crop map release (field `name`). It only decides ways on governorate borders and can be left out.
+
    For each governorate, the query outputs the governorate's tags and then the IDs of the pivots inside it. After that it outputs every pivot in Iraq in full. A governorate without an `ISO3166-2` tag is not listed, and its ways come out as `unassigned`.
 
 2. Build the files:
 
    ```bash
-   python3 tools/ipm_release.py export.json releases/<name>/
+   python3 tools/ipm_release.py export.json releases/<name>/ boundaries.geojson
    ```
 
 3. Commit the folder. The commit hash pins the files, and the SHA-256 list lets anyone check a copy.

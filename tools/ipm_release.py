@@ -2,12 +2,14 @@
 """Build a frozen release of every centre-pivot way in Iraq from one Overpass export.
 
 Usage:
-    python3 tools/ipm_release.py EXPORT.json OUT_DIR
+    python3 tools/ipm_release.py EXPORT.json OUT_DIR [BOUNDARIES.geojson]
 
 EXPORT.json is the output of the query in releases/README.md: for each governorate an
 `area` element with its tags, then the IDs of the pivot ways inside it, then every
 pivot way in Iraq with `out meta geom`. Ways that sit in no governorate area are kept
-with governorate "unassigned".
+with governorate "unassigned". A way that touches two governorate areas goes to the one
+whose polygon in BOUNDARIES.geojson (field `name`, e.g. "Anbar") holds its centroid; without
+that file, to the first area listed. Every governorate it touches is kept in `governorates_all`.
 
 Writes to OUT_DIR:
     iraq_pivots_<stamp>.gpkg            polygons, EPSG:4326, layer "pivots"
@@ -32,7 +34,7 @@ DONUM_M2 = 2500.0
 def read_export(path):
     d = json.load(open(path))
     base = d.get("osm3s", {}).get("timestamp_osm_base")
-    gov_of, gov_tags, ways = {}, {}, OrderedDict()
+    gov_of, gov_tags, ways = defaultdict(list), {}, OrderedDict()
     cur = None
     for e in d["elements"]:
         if e["type"] == "area":
@@ -40,11 +42,26 @@ def read_export(path):
             cur = t.get("name:en") or t.get("name") or str(e["id"])
             gov_tags[cur] = t.get("ISO3166-2", "")
         elif e["type"] == "way" and "geometry" not in e:
-            if cur is not None:
-                gov_of.setdefault(e["id"], cur)       # first area wins on a border
+            if cur is not None and cur not in gov_of[e["id"]]:
+                gov_of[e["id"]].append(cur)
         elif e["type"] == "way":
             ways[e["id"]] = e
     return base, gov_of, gov_tags, ways
+
+
+def norm(name):
+    n = name.lower().replace("governorate", "").replace("al-", "").replace("al ", "").strip()
+    return {"saladin": "salah ad-din"}.get(n, n)
+
+
+def pick(govs, centroid, bnd):
+    if len(govs) == 1 or not bnd or centroid is None:
+        return govs[0]
+    for g in govs:
+        poly = bnd.get(norm(g))
+        if poly is not None and poly.contains(centroid):
+            return g
+    return govs[0]
 
 
 def describe(w, gov, iso):
@@ -76,8 +93,13 @@ def sha256(path):
     return h.hexdigest()
 
 
-def main(src, out):
+def main(src, out, bnd_path=None):
     os.makedirs(out, exist_ok=True)
+    bnd = {}
+    if bnd_path:
+        from shapely.geometry import shape
+        for f in json.load(open(bnd_path))["features"]:
+            bnd[norm(f["properties"]["name"])] = shape(f["geometry"])
     base, gov_of, gov_tags, ways = read_export(src)
     if not ways:
         sys.exit("no pivot ways with geometry in the export")
@@ -86,8 +108,11 @@ def main(src, out):
 
     rows, geoms = [], []
     for wid, w in ways.items():
-        gov = gov_of.get(wid, "unassigned")
-        r, g = describe(w, gov, gov_tags.get(gov, ""))
+        govs = gov_of.get(wid) or ["unassigned"]
+        r, g = describe(w, govs[0], "")
+        gov = pick(govs, g.centroid if g is not None else None, bnd)
+        r["governorate"], r["iso3166_2"] = gov, gov_tags.get(gov, "")
+        r["governorates_all"] = ";".join(govs)
         rows.append(r); geoms.append(g)
     gdf = gpd.GeoDataFrame(rows, geometry=geoms, crs="EPSG:4326").sort_values("osm_id")
 
@@ -122,6 +147,8 @@ def main(src, out):
         governorates={g: dict(pivots=n, donums=round(a / DONUM_M2)) for g, (n, a) in by.items()},
         not_closed=[r["osm_id"] for r in rows if not r["closed"]],
         unassigned=[r["osm_id"] for r in rows if r["governorate"] == "unassigned"],
+        on_borders=len([r for r in rows if ";" in r["governorates_all"]]),
+        border_rule="centroid in BOUNDARIES.geojson" if bnd else "first governorate area listed",
         query="releases/README.md", licence="ODbL 1.0, © OpenStreetMap contributors",
         files={os.path.basename(p): os.path.getsize(p) for p in assets},
     )
@@ -134,4 +161,4 @@ def main(src, out):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:3])
+    main(*sys.argv[1:4])
