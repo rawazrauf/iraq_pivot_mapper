@@ -34,7 +34,7 @@ Maps full-circle centre-pivot irrigated farmland across Iraq to OpenStreetMap, o
 
 ### Area mapped
 
-These figures come from the frozen release [`pivots-2026-first-pass`](releases/pivots-2026-first-pass/): every `irrigation=pivot` way in Iraq at 2026-12-15T18:23:36Z, with geodesic areas. 1 Iraqi donum = 2,500 m². They include pivots added after each governorate's own Overpass check and the few by other mappers, so some counts differ slightly from the status table.
+These figures come from the frozen release [`pivots-2026-first-pass`](https://github.com/rawazrauf/iraq_pivot_mapper/releases/tag/pivots-2026-first-pass) (files and checksums also in [`releases/pivots-2026-first-pass/`](releases/pivots-2026-first-pass/)): every `irrigation=pivot` way in Iraq at 2026-12-15T18:23:36Z, with geodesic areas. 1 Iraqi donum = 2,500 m². They include pivots added after each governorate's own Overpass check and the few by other mappers, so some counts differ slightly from the status table.
 
 | Governorate | Pivots | Donums | Hectares | Average (donums) |
 |---|---:|---:|---:|---:|

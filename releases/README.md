@@ -7,7 +7,7 @@ OpenStreetMap changes every minute. Each release here is a fixed snapshot of eve
 
 | Release | Snapshot (`osm_base`, UTC) | Pivots | Donums | Folder |
 |---|---|---:|---:|---|
-| `pivots-2026-first-pass` | 2026-12-15T18:23:36Z | 9,580 | 777,349 | [`pivots-2026-first-pass/`](pivots-2026-first-pass/) |
+| [`pivots-2026-first-pass`](https://github.com/rawazrauf/iraq_pivot_mapper/releases/tag/pivots-2026-first-pass) | 2026-12-15T18:23:36Z | 9,580 | 777,349 | [`pivots-2026-first-pass/`](pivots-2026-first-pass/) |
 
 ## What a release contains
 
@@ -70,7 +70,7 @@ Areas are the mapped 32-node outlines, about 0.6 % smaller than a true circle of
 
 ## Check a download
 
-Run this from inside the release folder, or wherever you saved the five files:
+Download the five files from the release page, or take them from the release folder in this repository. Then run this where they are, with that release's `assets_sha256.txt` beside them:
 
 ```bash
 sha256sum -c assets_sha256.txt      # on macOS: shasum -a 256 -c assets_sha256.txt

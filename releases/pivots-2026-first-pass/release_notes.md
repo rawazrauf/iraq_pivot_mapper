@@ -1,10 +1,11 @@
 # Release text for `pivots-2026-first-pass`
 
-- **Tag:** `pivots-2026-first-pass`, on the commit that adds this folder
+- **Tag:** `pivots-2026-first-pass`, on commit `2a65a95`, the commit that adds this folder
 - **Title:** Centre-pivot farmland in Iraq, first pass (OSM snapshot of 15 Dec 2026, 18:23 UTC)
 - **Files to attach:** the five data files listed in `assets_sha256.txt`
 - **Not a pre-release**; mark as latest
-- This session could not publish GitHub releases. The files in this folder are the frozen copy, pinned by the commit that adds them. A GitHub release, if one is made, must attach these same files, and they must match `assets_sha256.txt`.
+- **Published 15 Dec 2026, 18:42 UTC:** https://github.com/rawazrauf/iraq_pivot_mapper/releases/tag/pivots-2026-first-pass
+- **Checked 15 Dec 2026:** the SHA-256 that GitHub reports for each of the five attached files matches `assets_sha256.txt`, and the tag points at `2a65a95`
 
 Everything below the line is the release body.
 
