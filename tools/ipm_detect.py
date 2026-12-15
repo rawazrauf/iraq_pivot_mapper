@@ -2,7 +2,7 @@
 usage: python3 detect.py <crops.tif> <boundaries.geojson> <Governorate> <out.geojson>
 """
 import sys, json, math
-import numpy as np, cv2, rasterio
+import numpy as np, cv2, rasterio, rasterio.errors
 from rasterio.windows import from_bounds
 from rasterio.features import rasterize
 from shapely.geometry import shape, Point, mapping
@@ -170,7 +170,10 @@ c0, r0_, W0, H0 = int(full.col_off), int(full.row_off), int(full.width), int(ful
 tiles = [(x, y) for y in range(r0_, r0_ + H0, TILE) for x in range(c0, c0 + W0, TILE)]
 for k, (x, y) in enumerate(tiles):
     w = min(TILE, c0 + W0 - x); h = min(TILE, r0_ + H0 - y)
-    win = rasterio.windows.Window(x - OVER, y - OVER, w + 2 * OVER, h + 2 * OVER).intersection(rasterio.windows.Window(0, 0, src.width, src.height))
+    try:
+        win = rasterio.windows.Window(x - OVER, y - OVER, w + 2 * OVER, h + 2 * OVER).intersection(rasterio.windows.Window(0, 0, src.width, src.height))
+    except rasterio.errors.WindowError:     # tile lies outside the crop map (e.g. past Iraq's southern edge)
+        continue
     X0, Y1 = src.transform * (x, y); X1, Y0 = src.transform * (x + w, y + h)
     if not poly.intersects(__import__('shapely').geometry.box(X0, Y0, X1, Y1)):
         continue
