@@ -61,6 +61,10 @@ Fixed snapshots of every pivot in Iraq, for research and for repairing vandalism
 
 ## Screenshots
 
+**All of Iraq after the first pass** (15 Dec 2026, 18:23 UTC): 9,580 `irrigation=pivot` ways, the snapshot frozen as release `pivots-2026-first-pass`.
+
+![Overpass turbo: every centre-pivot way in Iraq, 9,580 polygons](docs/images/iraq-overpass-turbo.jpg)
+
 **Karbala in the tool**, near the end of review. Green dots are uploaded circles, grey ones are not visible on EOX 2025, and magenta ones are still open. The crop-map overlay is switched on.
 
 ![Karbala overview in the review tool](docs/images/karbala-overview.jpg)
@@ -145,6 +149,20 @@ Fixed snapshots of every pivot in Iraq, for research and for repairing vandalism
 **Overpass turbo check after Erbil** (15 Dec 2026): 1 `irrigation=pivot` way, a small pivot of about 120 m radius with 32 nodes.
 
 ![Overpass turbo result for Erbil pivots](docs/images/erbil-overpass-turbo.jpg)
+
+**Why the north has so few pivots.** Most candidates there were not pivots: a patchwork of rainfed plots in Diyala (DIY-00001), fields already mapped in OSM that happen to fill a round area in Erbil (ERB-00002), and eroded hill country in Sulaymaniyah (SUL-00003).
+
+![Three rejected candidates in the north: Diyala, Erbil and Sulaymaniyah](docs/images/rejected-north-examples.jpg)
+
+**The EOX check screens, the eye decides.** WAS-00009 in Wasit scored "visible (89 % of rim)" on blurry field texture with no pivot in it. MAY-00005 in Maysan was flagged because it lies inside the `natural=water` marsh area (way 24792484).
+
+![WAS-00009: rated visible on EOX, but no pivot](docs/images/rejected-wasit-false-visible.jpg)
+
+![MAY-00005: flagged inside an existing water area](docs/images/flagged-maysan-marsh.jpg)
+
+**Skipped candidates come back.** After the last new candidate, Next ▶ brings back the ones skipped earlier, here 727 in Salah ad-Din, many of them existing pivots with a poor outline that can be replaced.
+
+<img src="docs/images/phone-skipped-poor-outline.jpg" alt="Phone view: banner 'Showing the 727 you skipped' over a poor-outline candidate" width="300">
 
 ## Mapping rules
 
