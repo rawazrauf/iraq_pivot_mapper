@@ -3,6 +3,11 @@
 All notable changes to Iraq Pivot Mapper. Newest first. Dates are UTC.
 The tool's version shows in the panel header and in each changeset's `created_by` tag.
 
+## 0.7.3 · 2026-12-15
+
+### Changed
+- The governorate list shows "0 candidates" for governorates where detection found nothing (Duhok, Halabja), instead of "not detected yet".
+
 ## 0.7.2 · 2026-12-14
 
 ### Fixed
@@ -157,3 +162,4 @@ The tool's version shows in the panel header and in each changeset's `created_by
 | 2026-12-15 | **Maysan done:** 1 `irrigation=pivot` way (MAY-00003, way 1594558134, 32 nodes, changeset 193317640), east of the Buzurgan oil field. The other 4 were rejected, including MAY-00005 inside the `natural=water` marsh area (way 24792484). **All of southern Iraq is now done:** Karbala, Anbar, Najaf, Muthanna, Basra, Babil, Qadisiyah, Dhi Qar, Wasit and Maysan. |
 | 2026-12-15 | Salah ad-Din candidates published: 2,617, the first governorate north of Anbar. |
 | 2026-12-15 | README: new "Area mapped" table in Iraqi donums by governorate. The 10 southern governorates total 6,828 pivots covering 603,656 donums (about 151,000 ha). |
+| 2026-12-15 | Candidates published for the last 8 governorates: Nineveh 32, Diyala 30, Kirkuk 9, Erbil 6, Sulaymaniyah 5, Baghdad 2, Duhok 0, Halabja 0. Every governorate has now been through detection. In the north most land is cropped (Kirkuk 60 %, Nineveh 42 % on the crop map), so a pivot seldom stands out against the fields around it. The detector needs that contrast, so these low counts may undercount real pivots. |

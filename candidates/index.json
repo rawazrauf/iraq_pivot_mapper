@@ -11,8 +11,8 @@
  },
  {
   "name": "Baghdad",
-  "file": null,
-  "n": null
+  "file": "Baghdad.json",
+  "n": 2
  },
  {
   "name": "Basra",
@@ -26,23 +26,23 @@
  },
  {
   "name": "Diyala",
-  "file": null,
-  "n": null
+  "file": "Diyala.json",
+  "n": 30
  },
  {
   "name": "Duhok",
   "file": null,
-  "n": null
+  "n": 0
  },
  {
   "name": "Erbil",
-  "file": null,
-  "n": null
+  "file": "Erbil.json",
+  "n": 6
  },
  {
   "name": "Halabja",
   "file": null,
-  "n": null
+  "n": 0
  },
  {
   "name": "Karbala",
@@ -51,8 +51,8 @@
  },
  {
   "name": "Kirkuk",
-  "file": null,
-  "n": null
+  "file": "Kirkuk.json",
+  "n": 9
  },
  {
   "name": "Maysan",
@@ -71,8 +71,8 @@
  },
  {
   "name": "Nineveh",
-  "file": null,
-  "n": null
+  "file": "Nineveh.json",
+  "n": 32
  },
  {
   "name": "Qadisiyah",
@@ -86,8 +86,8 @@
  },
  {
   "name": "Sulaymaniyah",
-  "file": null,
-  "n": null
+  "file": "Sulaymaniyah.json",
+  "n": 5
  },
  {
   "name": "Wasit",

@@ -21,7 +21,14 @@ Maps full-circle centre-pivot irrigated farmland across Iraq to OpenStreetMap, o
 | Wasit | 11 | 15 Dec 2026 | done 15 Dec 2026: 0 pivots. All 11 candidates rejected (no pivot visible on EOX 2025) |
 | Maysan | 5 | 15 Dec 2026 | done 15 Dec 2026: 1 pivot in OSM (MAY-00003, east of the Buzurgan oil field) |
 | Salah ad-Din | 2,617 | 15 Dec 2026 | in progress |
-| The other 8 | — | not yet | — |
+| Nineveh | 32 | 15 Dec 2026 | — |
+| Diyala | 30 | 15 Dec 2026 | — |
+| Kirkuk | 9 | 15 Dec 2026 | — |
+| Erbil | 6 | 15 Dec 2026 | — |
+| Sulaymaniyah | 5 | 15 Dec 2026 | — |
+| Baghdad | 2 | 15 Dec 2026 | — |
+| Duhok | 0 | 15 Dec 2026 | — (no candidates) |
+| Halabja | 0 | 15 Dec 2026 | — (no candidates) |
 
 ### Area mapped
 

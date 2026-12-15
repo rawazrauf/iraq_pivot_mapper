@@ -343,7 +343,7 @@ if (typeof module !== 'undefined') module.exports = IPM;
 
 <script>
 {
-const VERSION = '0.7.2';
+const VERSION = '0.7.3';
 const DEV = new URLSearchParams(location.search).has('dev');
 // Register an OAuth 2 app at openstreetmap.org/oauth2/applications (and on the dev server for ?dev):
 // redirect URI = this page's URL, scopes read_prefs + write_api, "confidential" unticked (PKCE).
@@ -461,7 +461,7 @@ async function init() {
   try { await whoami(); } catch (e) { $('#who').textContent = 'Could not reach OSM to check the login: ' + e.message; log('Could not reach OSM to check the login: ' + e.message); }
   const idx = await (await fetch('candidates/index.json', { cache: 'no-cache' })).json();
   $('#gov').innerHTML = '<option value="">Choose a governorate…</option>' + idx.map(g =>
-    `<option value="${g.file ? g.name : ''}" ${g.file ? '' : 'disabled'}>${g.name}${g.file ? ` — ${g.n.toLocaleString()}` : ' (not detected yet)'}</option>`).join('');
+    `<option value="${g.file ? g.name : ''}" ${g.file ? '' : 'disabled'}>${g.name}${g.file ? ` — ${g.n.toLocaleString()}` : (g.n === 0 ? ' — 0 candidates' : ' (not detected yet)')}</option>`).join('');
   const last = ls.get('ipm:lastgov', '');
   if (last && idx.some(g => g.name === last && g.file)) { $('#gov').value = last; loadGov(last); }
 }
