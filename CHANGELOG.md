@@ -171,3 +171,4 @@ The tool's version shows in the panel header and in each changeset's `created_by
 | 2026-12-15 | **Sulaymaniyah done: 0 pivots.** None of the 5 candidates is a pivot on EOX 2025. They are eroded hill country and rainfed plots that look round on the crop map, such as SUL-00003. |
 | 2026-12-15 | **Baghdad done: 0 pivots.** Both candidates were orchards and plots, such as BAG-00001. Duhok and Halabja had no candidates. |
 | 2026-12-15 | **First pass complete:** all 19 governorates reviewed. 9,460 `irrigation=pivot` ways are in OSM, covering 768,726 donums (about 192,000 ha). |
+| 2026-12-15 | Frozen releases: `releases/README.md`, `tools/ipm_release.py` (one Overpass export → GeoPackage, GeoJSON, CSV, table by governorate, checksums) and `tools/ipm_compare.py` (OSM today against a release → missing and changed ways, the changesets behind them, and an `.osc` to re-create deleted ways). |

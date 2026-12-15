@@ -55,6 +55,10 @@ Area of the mapped pivots in Iraqi donums (1 donum = 2,500 m²), measured from e
 
 The Basra figure comes from the candidate's radius rather than an export. Areas are the mapped 32-node outlines, so they run about 0.6 % below a true circle of the same radius.
 
+### Frozen releases
+
+Fixed snapshots of every pivot in Iraq, for research and for repairing vandalism, are in [`releases/`](releases/). Each one comes with a GeoPackage, GeoJSON and CSV, a table by governorate, the raw Overpass export and SHA-256 checksums. [`tools/ipm_compare.py`](tools/ipm_compare.py) compares OSM today with a release, finds deleted or altered pivots and writes a file to restore them.
+
 ## Screenshots
 
 **Karbala in the tool**, near the end of review. Green dots are uploaded circles, grey ones are not visible on EOX 2025, and magenta ones are still open. The crop-map overlay is switched on.
