@@ -15,9 +15,9 @@ Maps full-circle centre-pivot irrigated farmland across Iraq to OpenStreetMap, o
 | Najaf | 1,629 | 14 Dec 2026 | done 14 Dec 2026: 951 pivots in OSM. 361 not visible on EOX 2025 were left for EOX 2026 |
 | Muthanna | 1,097 | 14 Dec 2026 | done 15 Dec 2026: 764 pivots in OSM |
 | Basra | 2 | 15 Dec 2026 | done 15 Dec 2026: 1 pivot in OSM. Basra has almost no winter-crop pivots on the crop map |
-| Babil | 5 | 15 Dec 2026 | in progress |
+| Babil | 5 | 15 Dec 2026 | done 15 Dec 2026: 0 pivots. All 5 candidates rejected (orchards, plots and blobs, no pivots) |
 | Qadisiyah | 53 | 15 Dec 2026 | in progress |
-| Dhi Qar | 3 | 15 Dec 2026 | in progress |
+| Dhi Qar | 3 | 15 Dec 2026 | done 15 Dec 2026: 0 pivots. All 3 candidates rejected (orchards, plots and blobs, no pivots) |
 | The other 11 | — | not yet | — |
 
 ## Screenshots
