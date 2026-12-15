@@ -20,7 +20,7 @@ Maps full-circle centre-pivot irrigated farmland across Iraq to OpenStreetMap, o
 | Dhi Qar | 3 | 15 Dec 2026 | done 15 Dec 2026: 0 pivots. All 3 candidates rejected (orchards, plots and blobs, no pivots) |
 | Wasit | 11 | 15 Dec 2026 | done 15 Dec 2026: 0 pivots. All 11 candidates rejected (no pivot visible on EOX 2025) |
 | Maysan | 5 | 15 Dec 2026 | done 15 Dec 2026: 1 pivot in OSM (MAY-00003, east of the Buzurgan oil field) |
-| Salah ad-Din | 2,617 | 15 Dec 2026 | in progress |
+| Salah ad-Din | 2,617 | 15 Dec 2026 | done 15 Dec 2026: 2,601 pivots in OSM after removing 27 older duplicates |
 | Nineveh | 32 | 15 Dec 2026 | done 15 Dec 2026: 12 pivots in OSM, all south of Sinjar |
 | Diyala | 30 | 15 Dec 2026 | — |
 | Kirkuk | 9 | 15 Dec 2026 | — |
@@ -37,6 +37,7 @@ Area of the mapped pivots in Iraqi donums (1 donum = 2,500 m²), measured from e
 | Governorate | Pivots | Area (donums) | Area (ha) | Average per pivot (donums) |
 |---|---:|---:|---:|---:|
 | Anbar | 3,366 | 283,864 | 70,966 | 84 |
+| Salah ad-Din | 2,601 | 162,219 | 40,555 | 62 |
 | Karbala | 1,724 | 150,814 | 37,703 | 87 |
 | Najaf | 951 | 88,112 | 22,028 | 93 |
 | Muthanna | 764 | 78,717 | 19,679 | 103 |
@@ -45,7 +46,7 @@ Area of the mapped pivots in Iraqi donums (1 donum = 2,500 m²), measured from e
 | Maysan | 1 | 126 | 31 | 126 |
 | Basra | 1 | 80 | 20 | 80 |
 | Babil, Dhi Qar, Wasit | 0 | 0 | 0 | — |
-| **Total** | **6,840** | **604,667** | **151,167** | **88** |
+| **Total** | **9,441** | **766,886** | **191,722** | **81** |
 
 The Basra figure comes from the candidate's radius rather than an export. Areas are the mapped 32-node outlines, so they run about 0.6 % below a true circle of the same radius.
 
@@ -119,6 +120,10 @@ The Basra figure comes from the candidate's radius rather than an export. Areas 
 **Overpass turbo check after Nineveh** (15 Dec 2026): 12 `irrigation=pivot` ways, all 32 nodes, no overlaps, 8 changesets of at most 3 circles. They are grouped in the desert south of Sinjar.
 
 ![Overpass turbo result for Nineveh pivots](docs/images/nineveh-overpass-turbo.jpg)
+
+**Overpass turbo check after Salah ad-Din** (15 Dec 2026): 2,601 `irrigation=pivot` ways, after deleting 27 duplicate outlines left over from May 2026 mapping. No duplicates remain; 11 neighbouring pivots touch with partial overlaps of 2–29 %.
+
+![Overpass turbo result for Salah ad-Din pivots](docs/images/salah-ad-din-overpass-turbo.jpg)
 
 ## Mapping rules
 
