@@ -18,7 +18,7 @@ Maps full-circle centre-pivot irrigated farmland across Iraq to OpenStreetMap, o
 | Babil | 5 | 15 Dec 2026 | done 15 Dec 2026: 0 pivots. All 5 candidates rejected (orchards, plots and blobs, no pivots) |
 | Qadisiyah | 53 | 15 Dec 2026 | done 15 Dec 2026: 21 pivots in OSM (18 from its candidates, 3 near the Najaf border from the Najaf list) |
 | Dhi Qar | 3 | 15 Dec 2026 | done 15 Dec 2026: 0 pivots. All 3 candidates rejected (orchards, plots and blobs, no pivots) |
-| Wasit | 11 | 15 Dec 2026 | — |
+| Wasit | 11 | 15 Dec 2026 | done 15 Dec 2026: 0 pivots. All 11 candidates rejected (no pivot visible on EOX 2025) |
 | Maysan | 5 | 15 Dec 2026 | — |
 | The other 9 | — | not yet | — |
 
