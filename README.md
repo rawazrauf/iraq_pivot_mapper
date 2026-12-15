@@ -16,7 +16,7 @@ Maps full-circle centre-pivot irrigated farmland across Iraq to OpenStreetMap, o
 | Muthanna | 1,097 | 14 Dec 2026 | done 15 Dec 2026: 764 pivots in OSM |
 | Basra | 2 | 15 Dec 2026 | done 15 Dec 2026: 1 pivot in OSM. Basra has almost no winter-crop pivots on the crop map |
 | Babil | 5 | 15 Dec 2026 | done 15 Dec 2026: 0 pivots. All 5 candidates rejected (orchards, plots and blobs, no pivots) |
-| Qadisiyah | 53 | 15 Dec 2026 | in progress |
+| Qadisiyah | 53 | 15 Dec 2026 | done 15 Dec 2026: 21 pivots in OSM (18 from its candidates, 3 near the Najaf border from the Najaf list) |
 | Dhi Qar | 3 | 15 Dec 2026 | done 15 Dec 2026: 0 pivots. All 3 candidates rejected (orchards, plots and blobs, no pivots) |
 | The other 11 | — | not yet | — |
 
@@ -78,6 +78,10 @@ Maps full-circle centre-pivot irrigated farmland across Iraq to OpenStreetMap, o
 **Overpass turbo check after Basra** (15 Dec 2026): 1 `irrigation=pivot` way (BAS-00002, west of Zubair district).
 
 ![Overpass turbo result for Basra pivots](docs/images/basra-overpass-turbo.jpg)
+
+**Overpass turbo check after Qadisiyah** (15 Dec 2026): 21 `irrigation=pivot` ways, all 32 nodes, no overlaps. Three of them (NAJ-01489, NAJ-01491, NAJ-01518) came from the Najaf candidate list, because geoBoundaries puts them in Najaf while OSM's boundary puts them in Qadisiyah.
+
+![Overpass turbo result for Qadisiyah pivots](docs/images/qadisiyah-overpass-turbo.jpg)
 
 ## Mapping rules
 
