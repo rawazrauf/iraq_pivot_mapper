@@ -6,8 +6,8 @@
  },
  {
   "name": "Babil",
-  "file": null,
-  "n": null
+  "file": "Babil.json",
+  "n": 5
  },
  {
   "name": "Baghdad",
@@ -21,8 +21,8 @@
  },
  {
   "name": "Dhi Qar",
-  "file": null,
-  "n": null
+  "file": "Dhi Qar.json",
+  "n": 3
  },
  {
   "name": "Diyala",
@@ -76,8 +76,8 @@
  },
  {
   "name": "Qadisiyah",
-  "file": null,
-  "n": null
+  "file": "Qadisiyah.json",
+  "n": 53
  },
  {
   "name": "Salah ad-Din",
