@@ -57,6 +57,12 @@ These figures come from the frozen release [`pivots-2026-first-pass`](https://gi
 
 Areas are the mapped 32-node outlines, about 0.6 % smaller than a true circle of the same radius.
 
+### Pivots in OSM over time
+
+Before 2026, OpenStreetMap had only 7 centre-pivot fields in all of Iraq, all in Salah ad-Din and all by one mapper (last edited in August 2018). During 2026 the count rose to 9,580: 1,529 from earlier mapping, then 8,044 new circles added by Iraq Pivot Mapper from 13 to 15 December. The December figure matches the frozen release `pivots-2026-first-pass` exactly. The chart shows the count on 1 January of each year, so the 2026 growth appears as a single jump. [Open the live chart on the ohsome dashboard](https://ohsome-dashboard.heigit.org/en/#backend=ohsomeApi&topic=custom-topic&topic-title=Centre-pivot+farms+in+Iraq&topic-filter=irrigation%3Dpivot+and+geometry%3Apolygon&measure=count&clip=false&start=2010-01-01T00%3A00&end=2026-12-16T00%3A00&interval=P1Y&adminids=-304934).
+
+![Centre-pivot farms in Iraq on OpenStreetMap, 2010–2026: 7 from 2018 to 2025, 9,580 in December 2026. Chart from the HeiGIT ohsome dashboard.](docs/images/ohsome-iraq-pivots.png)
+
 ### Frozen releases
 
 Fixed snapshots of every pivot in Iraq, for research and for repairing vandalism, are in [`releases/`](releases/). Each one comes with a GeoPackage, GeoJSON and CSV, a table by governorate, the raw Overpass export and SHA-256 checksums. [`tools/ipm_compare.py`](tools/ipm_compare.py) compares OSM today with a release, finds deleted or altered pivots and writes a file to restore them.
