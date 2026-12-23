@@ -315,6 +315,13 @@ The output goes into `candidates/<Governorate>.json` (`fields`: `id, lon, lat, r
 | `candidates/` | Candidates for each governorate, plus `index.json` |
 | `tools/ipm_detect.py` | The detector |
 | `tools/test_core.js` | Tests for batching, the duplicate check and the changeset XML. Extract the `CORE` block of `index.html` to `tools/core.js` before running them. |
+| `tools/ipm_release.py` | Builds a release (GeoPackage, GeoJSON, FlatGeobuf, GeoParquet, CSV, checksums) from one Overpass export |
+| `tools/ipm_compare.py` | Compares OSM today with a release: missing and changed ways, the changesets behind them, and an `.osc` restore file |
+| `tools/overpass_fetch.py`, `tools/iraq_pivots.overpassql` | The Iraq-wide query, and a downloader that tries several Overpass servers |
+| `tools/release_notes.py` | Writes the text of each monthly release |
+| `.github/workflows/monthly-snapshot.yml` | The monthly snapshot job |
+| `releases/` | Frozen releases and how to use them |
+| `data/iraq_adm1_geoboundaries.geojson` | geoBoundaries ADM1 (CC BY 4.0), used only for ways on governorate borders |
 
 ## Changelog
 
