@@ -2,7 +2,10 @@
 """Compare OpenStreetMap today with a frozen pivot release, to find damage and undo it.
 
 Usage:
-    python3 tools/ipm_compare.py RELEASE.geojson CURRENT_EXPORT.json OUT_DIR
+    python3 tools/ipm_compare.py RELEASE.geojson CURRENT_EXPORT.json OUT_DIR [--trusted USER[,USER...]]
+
+With --trusted, a way counts as "flagged" when it is missing, or when it changed and its last
+editor is not one of the trusted users. flagged.txt holds that count (0 = nothing to check).
 
 RELEASE.geojson is the GeoJSON of a release (iraq_pivots_<stamp>.geojson).
 CURRENT_EXPORT.json is a fresh Overpass export of the same query (or any export with
@@ -74,7 +77,7 @@ def osc_create(missing, rel):
     return "\n".join(lines) + "\n"
 
 
-def main(rel_path, cur_path, out):
+def main(rel_path, cur_path, out, trusted=()):
     os.makedirs(out, exist_ok=True)
     rel = load_release(rel_path)
     base, cur = load_current(cur_path)
@@ -85,7 +88,7 @@ def main(rel_path, cur_path, out):
             missing.append(wid)
             rows.append(dict(osm_id=wid, status="missing", detail="deleted, or pivot tags removed: run missing_ways.overpassql",
                              release_version=r["p"]["osm_version"], current_version="", last_changeset="",
-                             governorate=r["p"]["governorate"]))
+                             last_user="", governorate=r["p"]["governorate"]))
             continue
         e = c["e"]
         if e["version"] == r["p"]["osm_version"]:
@@ -104,12 +107,12 @@ def main(rel_path, cur_path, out):
         rows.append(dict(osm_id=wid, status="changed" if changes else "edited, same tags and outline",
                          detail="; ".join(changes), release_version=r["p"]["osm_version"],
                          current_version=e["version"], last_changeset=e.get("changeset"),
-                         governorate=r["p"]["governorate"]))
+                         last_user=e.get("user", ""), governorate=r["p"]["governorate"]))
     new = sorted(set(cur) - set(rel))
 
     with open(os.path.join(out, "report.csv"), "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=["osm_id", "status", "detail", "release_version", "current_version",
-                                          "last_changeset", "governorate"])
+                                          "last_changeset", "last_user", "governorate"])
         w.writeheader(); w.writerows(rows)
     with open(os.path.join(out, "missing_ways.overpassql"), "w") as f:
         ids = ",".join(map(str, missing)) or "0"
@@ -124,9 +127,16 @@ def main(rel_path, cur_path, out):
                f"edited without change to tags or outline: {n('edited, same tags and outline')}\n"
                f"new since the release (not judged): {len(new)}\n"
                f"changesets behind the changes: {', '.join(map(str, cs)) or 'none'}\n")
+    flagged = [r for r in rows if r["status"] == "missing" or (r["status"] == "changed" and r["last_user"] not in trusted)]
+    summary += f"flagged for checking (missing, or changed by someone not trusted): {len(flagged)}\n"
+    open(os.path.join(out, "flagged.txt"), "w").write(str(len(flagged)))
     open(os.path.join(out, "summary.txt"), "w").write(summary)
     print(summary, end="")
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:4])
+    args = sys.argv[1:]
+    trusted = ()
+    if "--trusted" in args:
+        i = args.index("--trusted"); trusted = tuple(args[i + 1].split(",")); del args[i:i + 2]
+    main(*args[:3], trusted=trusted)

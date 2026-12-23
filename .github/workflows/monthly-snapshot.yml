@@ -1,0 +1,83 @@
+name: Monthly pivot snapshot
+
+# On the 1st of every month: download every irrigation=pivot way in Iraq from Overpass,
+# publish it as a release (stable "latest" download links for QGIS), compare it with the
+# previous snapshot, and open an issue if pivots were deleted or changed by someone else.
+on:
+  schedule:
+    - cron: "17 3 1 * *"   # 03:17 UTC on the 1st
+  workflow_dispatch:        # "Run workflow" button in the Actions tab
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: monthly-snapshot
+  cancel-in-progress: false
+
+env:
+  TRUSTED_USERS: Rawaz      # edits by these users are not flagged; comma-separated
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: pip install geopandas pyogrio pyarrow shapely pyproj
+
+      - name: Download from Overpass
+        run: python tools/overpass_fetch.py tools/iraq_pivots.overpassql export.json
+
+      - name: Build snapshot files
+        run: python tools/ipm_release.py export.json out data/iraq_adm1_geoboundaries.geojson --stem iraq_pivots
+
+      - name: Get the previous snapshot
+        run: |
+          mkdir -p prev
+          if gh release download --repo "$GITHUB_REPOSITORY" --pattern '*.geojson' --dir prev; then
+            gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName > prev/name.txt
+          else
+            cp releases/pivots-2026-first-pass/*.geojson prev/
+            echo pivots-2026-first-pass > prev/name.txt
+          fi
+          ls -la prev
+
+      - name: Compare with the previous snapshot
+        run: |
+          python tools/ipm_compare.py prev/*.geojson export.json compare --trusted "$TRUSTED_USERS"
+          cp compare/report.csv out/compare_report.csv
+          cp compare/restore_deleted.osc out/restore_deleted.osc
+          cp compare/missing_ways.overpassql out/missing_ways.overpassql
+
+      - name: Publish the release
+        run: |
+          tag="pivots-$(date -u +%Y-%m-%d)"
+          python tools/release_notes.py out compare "$(cat prev/name.txt)" > notes.md
+          gh release create "$tag" out/* --repo "$GITHUB_REPOSITORY" \
+            --title "Centre-pivot farmland in Iraq, snapshot of $(date -u +%-d\ %B\ %Y)" \
+            --notes-file notes.md --latest
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+
+      - name: Open an issue if anything needs checking
+        run: |
+          n=$(cat compare/flagged.txt)
+          if [ "$n" -gt 0 ]; then
+            {
+              echo "The snapshot \`$TAG\` found **$n** pivot ways that are missing, or were changed by someone outside \`$TRUSTED_USERS\`, since \`$(cat prev/name.txt)\`."
+              echo; echo '```'; cat compare/summary.txt; echo '```'; echo
+              echo "First rows of \`compare_report.csv\`:"; echo; echo '```'; head -n 51 compare/report.csv; echo '```'
+              echo; echo "Full report and \`restore_deleted.osc\`: https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"
+              echo "How to restore: https://github.com/$GITHUB_REPOSITORY/blob/main/releases/README.md#restore-after-damage"
+            } > issue.md
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "Pivot check: $n ways to review ($TAG)" --body-file issue.md
+          fi

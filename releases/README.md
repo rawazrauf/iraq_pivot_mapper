@@ -15,6 +15,7 @@ OpenStreetMap changes every minute. Each release here is a fixed snapshot of eve
 |---|---|
 | `iraq_pivots_<stamp>.gpkg` | Polygons, EPSG:4326, layer `pivots`. Open in QGIS. |
 | `iraq_pivots_<stamp>.geojson` | The same polygons as GeoJSON |
+| `iraq_pivots_<stamp>.fgb`, `.parquet` | The same polygons as FlatGeobuf and GeoParquet (monthly snapshots only) |
 | `iraq_pivots_<stamp>.csv` | One row per way, with centroid `lat`/`lon` instead of geometry |
 | `iraq_pivots_<stamp>_governorates.csv` | Pivots, hectares and donums by governorate |
 | `iraq_pivots_<stamp>_overpass.json.zip` | The Overpass export as downloaded, with node IDs, for restores |
@@ -67,6 +68,18 @@ Areas are the mapped 32-node outlines, about 0.6 % smaller than a true circle of
 3. Commit the folder. The commit hash pins the files, and the SHA-256 list lets anyone check a copy.
 
 4. Optionally, attach the five data files to a GitHub release with the same name, using the GitHub website: **Releases → Draft a new release**, create the tag, then drop in the files.
+
+## Monthly snapshots
+
+[`.github/workflows/monthly-snapshot.yml`](../.github/workflows/monthly-snapshot.yml) runs on the 1st of every month at 03:17 UTC, and also whenever you press **Run workflow** under *Actions → Monthly pivot snapshot*. It:
+
+1. Downloads the export with [`tools/iraq_pivots.overpassql`](../tools/iraq_pivots.overpassql), the query above, trying three Overpass servers in turn. It stops if fewer than 100 pivots come back, so an outage can't publish an empty snapshot.
+2. Builds the files with `ipm_release.py` and fixed names (`iraq_pivots.*`, adding FlatGeobuf and GeoParquet), so that `releases/latest/download/iraq_pivots.fgb` always works.
+3. Compares the result with the previous release (or `pivots-2026-first-pass`, for the first run) using `ipm_compare.py --trusted Rawaz`.
+4. Publishes a release named `pivots-YYYY-MM-DD` and marks it as latest. The release adds `compare_report.csv`, `restore_deleted.osc` and `missing_ways.overpassql` to the data files.
+5. Opens a GitHub issue if any way is missing, or was changed by someone not listed in `TRUSTED_USERS` at the top of the workflow.
+
+The monthly files are release assets, not commits, so the repository doesn't grow each month. The fixed release `pivots-2026-first-pass` and its folder here stay as they are.
 
 ## Check a download
 

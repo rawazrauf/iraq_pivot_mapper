@@ -63,6 +63,22 @@ Before 2026, OpenStreetMap had only 7 centre-pivot fields in all of Iraq, all in
 
 ![Centre-pivot farms in Iraq on OpenStreetMap, 2010–2026: 7 before 2026, 9,580 in December 2026. Chart from the HeiGIT ohsome dashboard.](docs/images/ohsome-iraq-pivots.png)
 
+### Download the data
+
+A snapshot of every centre-pivot field in Iraq is published automatically on the 1st of each month, as a release named `pivots-YYYY-MM-DD`. These links always point to the newest one:
+
+| Format | Link | Use |
+|---|---|---|
+| FlatGeobuf | [`iraq_pivots.fgb`](https://github.com/rawazrauf/iraq_pivot_mapper/releases/latest/download/iraq_pivots.fgb) | Cloud-native and spatially indexed. QGIS and GDAL can stream it over HTTP without downloading it first. |
+| GeoPackage | [`iraq_pivots.gpkg`](https://github.com/rawazrauf/iraq_pivot_mapper/releases/latest/download/iraq_pivots.gpkg) | The usual desktop GIS format |
+| GeoParquet | [`iraq_pivots.parquet`](https://github.com/rawazrauf/iraq_pivot_mapper/releases/latest/download/iraq_pivots.parquet) | Columnar, for DuckDB, GeoPandas and cloud analytics |
+| GeoJSON | [`iraq_pivots.geojson`](https://github.com/rawazrauf/iraq_pivot_mapper/releases/latest/download/iraq_pivots.geojson) | For web maps and quick scripts |
+| CSV | [`iraq_pivots.csv`](https://github.com/rawazrauf/iraq_pivot_mapper/releases/latest/download/iraq_pivots.csv) | One row per field, with centroid, area and governorate |
+
+**In QGIS:** go to *Layer → Add Layer → Add Vector Layer*, set *Source type* to *Protocol: HTTP(S), cloud, etc.*, and paste the FlatGeobuf link. **In GDAL:** `ogrinfo -so /vsicurl/https://github.com/rawazrauf/iraq_pivot_mapper/releases/latest/download/iraq_pivots.fgb iraq_pivots`
+
+Each release also holds a table by governorate, the raw Overpass export, SHA-256 checksums, and a comparison with the previous snapshot (`compare_report.csv` and `restore_deleted.osc`). If any pivots went missing, or were changed by someone other than the trusted mappers, the job opens a GitHub issue. The fixed baseline `pivots-2026-first-pass` stays unchanged. Data © OpenStreetMap contributors, ODbL.
+
 ### Frozen releases
 
 Fixed snapshots of every pivot in Iraq, for research and for repairing vandalism, are in [`releases/`](releases/). Each one comes with a GeoPackage, GeoJSON and CSV, a table by governorate, the raw Overpass export and SHA-256 checksums. [`tools/ipm_compare.py`](tools/ipm_compare.py) compares OSM today with a release, finds deleted or altered pivots and writes a file to restore them.

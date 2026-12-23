@@ -2,7 +2,10 @@
 """Build a frozen release of every centre-pivot way in Iraq from one Overpass export.
 
 Usage:
-    python3 tools/ipm_release.py EXPORT.json OUT_DIR [BOUNDARIES.geojson]
+    python3 tools/ipm_release.py EXPORT.json OUT_DIR [BOUNDARIES.geojson] [--stem NAME]
+
+--stem NAME gives the files a fixed name (e.g. iraq_pivots) instead of one with the
+snapshot time, so that links such as releases/latest/download/iraq_pivots.fgb never change.
 
 EXPORT.json is the output of the query in releases/README.md: for each governorate an
 `area` element with its tags, then the IDs of the pivot ways inside it, then every
@@ -14,6 +17,8 @@ that file, to the first area listed. Every governorate it touches is kept in `go
 Writes to OUT_DIR:
     iraq_pivots_<stamp>.gpkg            polygons, EPSG:4326, layer "pivots"
     iraq_pivots_<stamp>.geojson         the same polygons
+    iraq_pivots_<stamp>.fgb             the same polygons as FlatGeobuf (cloud-native, spatial index)
+    iraq_pivots_<stamp>.parquet         the same polygons as GeoParquet
     iraq_pivots_<stamp>.csv             one row per way, centroid instead of geometry
     iraq_pivots_<stamp>_governorates.csv  count and area by governorate
     iraq_pivots_<stamp>_overpass.json.zip the export as downloaded (node IDs, for restores)
@@ -93,7 +98,7 @@ def sha256(path):
     return h.hexdigest()
 
 
-def main(src, out, bnd_path=None):
+def main(src, out, bnd_path=None, stem=None):
     os.makedirs(out, exist_ok=True)
     bnd = {}
     if bnd_path:
@@ -104,7 +109,7 @@ def main(src, out, bnd_path=None):
     if not ways:
         sys.exit("no pivot ways with geometry in the export")
     stamp = (base or "unknown").replace("-", "").replace(":", "")[:13].replace("T", "_")  # 20261215_1830
-    stem = f"iraq_pivots_{stamp}"
+    stem = stem or f"iraq_pivots_{stamp}"
 
     rows, geoms = [], []
     for wid, w in ways.items():
@@ -116,12 +121,14 @@ def main(src, out, bnd_path=None):
         rows.append(r); geoms.append(g)
     gdf = gpd.GeoDataFrame(rows, geometry=geoms, crs="EPSG:4326").sort_values("osm_id")
 
-    gpkg, gj, cs = (os.path.join(out, stem + x) for x in (".gpkg", ".geojson", ".csv"))
-    for p in (gpkg, gj):
+    gpkg, gj, fgb, pq, cs = (os.path.join(out, stem + x) for x in (".gpkg", ".geojson", ".fgb", ".parquet", ".csv"))
+    for p in (gpkg, gj, fgb, pq):
         if os.path.exists(p):
             os.remove(p)
     gdf.to_file(gpkg, layer="pivots", driver="GPKG")
     gdf.to_file(gj, driver="GeoJSON", COORDINATE_PRECISION=7)
+    gdf.to_file(fgb, driver="FlatGeobuf", SPATIAL_INDEX="YES")
+    gdf.to_parquet(pq, index=False)
     gdf.drop(columns="geometry").to_csv(cs, index=False)
 
     by = defaultdict(lambda: [0, 0.0])
@@ -141,7 +148,7 @@ def main(src, out, bnd_path=None):
     with zipfile.ZipFile(raw, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         z.write(src, stem + "_overpass.json")
 
-    assets = [gpkg, gj, cs, gcsv, raw]
+    assets = [gpkg, gj, fgb, pq, cs, gcsv, raw]
     manifest = dict(
         snapshot_osm_base=base, ways=len(rows), donums=round(tot_a / DONUM_M2), area_ha=round(tot_a / 1e4),
         governorates={g: dict(pivots=n, donums=round(a / DONUM_M2)) for g, (n, a) in by.items()},
@@ -161,4 +168,8 @@ def main(src, out, bnd_path=None):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:4])
+    args = sys.argv[1:]
+    stem = None
+    if "--stem" in args:
+        i = args.index("--stem"); stem = args[i + 1]; del args[i:i + 2]
+    main(*args[:3], stem=stem)
